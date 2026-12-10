@@ -14,7 +14,8 @@ public sealed class ButtonActionService(
     IOnScreenDisplayService osd,
     ILoggingService logging,
     IWindowsShellService? windowsShell = null,
-    IDisplayScheduleService? displaySchedule = null) : IButtonActionService
+    IDisplayScheduleService? displaySchedule = null,
+    IUsageEventStore? usageEvents = null) : IButtonActionService
 {
     private readonly HashSet<string> _pendingShortPresses = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _consumedCallButtons = new(StringComparer.OrdinalIgnoreCase);
@@ -29,7 +30,11 @@ public sealed class ButtonActionService(
         string? action = null;
 
         if (isDown)
+        {
             logging.Information("activity_button", $"Button pressed: {ButtonName(buttonEvent.Button)}");
+            await RecordUsageAsync("button", "button.press", "resident-console", "observed",
+                new Dictionary<string, string> { ["button"] = buttonEvent.Button }, cancellationToken).ConfigureAwait(false);
+        }
 
         if (!isDown)
         {
@@ -43,12 +48,16 @@ public sealed class ButtonActionService(
             if (ringingAction is not null && (ringingAction.Equals("STOP", StringComparison.OrdinalIgnoreCase) || ringingAction.Equals("HOME", StringComparison.OrdinalIgnoreCase)))
             {
                 logging.Information("activity_action", "Action: decline incoming call");
+                await RecordUsageAsync("call", "call.reject", "resident-console", "requested", null, cancellationToken)
+                    .ConfigureAwait(false);
                 osd.ShowMessage("CALL DECLINED");
                 await calls.RejectIncomingAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 logging.Information("activity_action", $"Action: answer incoming call from {DisplayName(calls.Current.DisplayName, "unknown caller")}");
+                await RecordUsageAsync("call", "call.answer", "resident-console", "requested", null, cancellationToken)
+                    .ConfigureAwait(false);
                 osd.ShowMessage($"ANSWERING {DisplayName(calls.Current.DisplayName, "CALL")}");
                 await calls.AnswerIncomingAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -91,7 +100,11 @@ public sealed class ButtonActionService(
         }
 
         if (!isRepeat)
+        {
             logging.Information("activity_action", DescribeAction(action));
+            await RecordUsageAsync("action", NormalizeUsageAction(action), "resident-console", "requested",
+                new Dictionary<string, string> { ["button"] = buttonEvent.Button }, cancellationToken).ConfigureAwait(false);
+        }
 
         var step = configuration.Current.VolumeStepPercent;
         switch (action.ToUpperInvariant())
@@ -263,5 +276,38 @@ public sealed class ButtonActionService(
         "PANEL_7" => "Stop / Home",
         "PANEL_8" => "Speakers / headphones",
         _ => button
+    };
+
+    private async Task RecordUsageAsync(string category, string action, string source, string outcome,
+        IReadOnlyDictionary<string, string>? properties, CancellationToken cancellationToken)
+    {
+        if (usageEvents is null) return;
+        var platform = configuration.Current.ResidentPlatform;
+        try
+        {
+            await usageEvents.AppendAsync(UsageEvent.Create(
+                string.IsNullOrWhiteSpace(platform.ResidentId) ? "local-resident" : platform.ResidentId,
+                string.IsNullOrWhiteSpace(platform.DeviceId) ? "local-device" : platform.DeviceId,
+                category, action, source, outcome, properties), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logging.Error("usage_event_write_failed", exception, $"category={category}; action={action}");
+        }
+    }
+
+    private static string NormalizeUsageAction(string action) => action.ToUpperInvariant() switch
+    {
+        "VOLUME_DOWN" => "volume.down",
+        "VOLUME_UP" => "volume.up",
+        "MUTE" => "volume.mute-toggle",
+        "STOP" or "HOME" => "home.stop",
+        "WATCH_TV" => "media.youtube.open",
+        "OPEN_SPOTIFY" => "media.spotify.open",
+        "PLAY_VIDEO" => "media.orientation-video.play",
+        "CALL_ADRIAN" or "CALL_YVONNE" => "call.start",
+        "SPEAKERS_TOGGLE" => "audio.route-toggle",
+        "BLACKOUT" => "display.blackout",
+        _ => "custom." + action.Trim().ToLowerInvariant().Replace('_', '-')
     };
 }

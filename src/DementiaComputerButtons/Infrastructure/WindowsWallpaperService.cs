@@ -52,9 +52,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.14 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.15 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.14 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.15 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
@@ -517,13 +517,14 @@ public sealed class WindowsWallpaperService : IWallpaperService
             Trimming = TextTrimming.None
         };
         var text = Make(Brushes.White);
-        var maximumHeight = Math.Max(160, height - 96);
+        const double taskbarSafeBottom = 96;
+        var maximumHeight = Math.Max(160, height - taskbarSafeBottom - 48);
         while (text.Height > maximumHeight && fontSize > 12)
         {
             fontSize -= 1;
             text = Make(Brushes.White);
         }
-        var origin = new Point(48, height - 48 - text.Height);
+        var origin = new Point(48, height - taskbarSafeBottom - text.Height);
         var glow = new SolidColorBrush(Color.FromArgb(115, 0, 0, 0));
         glow.Freeze();
         foreach (var offset in new[] { new Vector(-3, 0), new Vector(3, 0), new Vector(0, -3), new Vector(0, 3),

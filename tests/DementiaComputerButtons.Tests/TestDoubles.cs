@@ -11,6 +11,18 @@ internal sealed class TestLog : ILoggingService
     public void Error(string eventName, Exception exception, string message) => Entries.Add($"E:{eventName}:{message}");
 }
 
+internal sealed class TestUsageEvents : IUsageEventStore
+{
+    public List<UsageEvent> Events { get; } = [];
+    public Task AppendAsync(UsageEvent usageEvent, CancellationToken cancellationToken = default)
+    {
+        Events.Add(usageEvent);
+        return Task.CompletedTask;
+    }
+    public Task<IReadOnlyList<UsageEvent>> ReadAsync(UsageReportRequest request,
+        CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<UsageEvent>>(Events);
+}
+
 internal sealed class TestVolume : IVolumeService
 {
     public event EventHandler<float>? VolumeChanged;

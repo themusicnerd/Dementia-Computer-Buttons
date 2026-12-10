@@ -41,6 +41,10 @@ blue and displays an X while continuing to parse serial input. All timing uses
   and error transitions.
 - `IConfigurationService`: JSON loading, validation and safe defaults.
 - `ILoggingService`: structured daily JSONL logs.
+- `IUsageEventStore` and `IUsageReportService`: privacy-conscious semantic
+  technology-use events plus CSV/JSON reporting.
+- `IResidentPlatformClient` and `IRealtimeCallService`: disabled-by-default
+  seams for the authenticated resident platform and WebRTC calling.
 - `IAudioRoutingService`, `IVlcService`, `IBrowserService`, `ICallService` and
   `IIRService`: isolated integration seams. Missing integrations produce logged
   errors without crashing the controller.
@@ -132,3 +136,7 @@ Invalid or missing settings produce warnings and safe defaults.
 - A mock Arduino service is available with `DCB_USE_MOCK=1`.
 - Managed VLC/browser process ownership is kept separate from the state model.
 - No network listener or unauthenticated remote API exists.
+
+The planned cross-platform resident technology service, caregiver/family app,
+security model, WebRTC topology, shared photo feed, integrations and reporting
+phases are specified in [resident-platform.md](resident-platform.md).

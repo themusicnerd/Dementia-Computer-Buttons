@@ -311,3 +311,23 @@ time remained unobstructed and the application remained responsive. The
 Release build completed with zero warnings and all 75 automated tests passed.
 The 59,305,984-byte 0.1.14 MSI has SHA-256
 `ECD1DCF296AFC24BE3961FBE5C1237A6DAA05FB95FE5310A6396EAE24A5CBE6B`.
+
+## 2026-12-10 resident platform foundation and caption safe area
+
+Version 0.1.15 introduces platform-neutral contracts for authenticated remote
+commands and WebRTC call state, an append-only semantic usage-event store, and
+30-day CSV/JSON exports in the Console tab. Remote command tests cover resident
+and device binding, expiry and capability denial. Report tests cover time and
+resident filtering, malformed historical records, summaries, CSV escaping,
+spreadsheet formula neutralisation and JSON export. No network listener or
+working remote-control transport is enabled by this foundation.
+
+The Google Photos caption bottom margin was increased to 96 pixels. The current
+real cached album photo was rendered at 1920 x 1080 and visually inspected. Its
+complete two-line description remained visible with a clear taskbar-safe band
+below it, while the day, date and time overlay remained unobstructed.
+
+The Release build completed with zero warnings and all 85 automated tests
+passed. Version 0.1.15 was installed on this computer and launched responsively
+without an Application event-log error. The 59,322,368-byte MSI has SHA-256
+`FBB8D0D53C44D5A09BF8DB2A9579B73218BA324C80ECB43C897EFE9EF679F2A5`.

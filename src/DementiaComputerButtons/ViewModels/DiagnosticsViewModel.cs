@@ -50,6 +50,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private readonly PanelLightingService _panelLighting;
     private readonly IUserPromptService _prompts;
     private readonly ILoggingService _logging;
+    private readonly IUsageReportService _usageReports;
     private TaskCompletionSource<string>? _buttonWaiter;
     private string? _expectedButton;
     private SensorSnapshot? _sensors;
@@ -132,7 +133,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         IWallpaperService wallpaper,
         DisplayScheduleService displaySchedule,
         PanelLightingService panelLighting,
-        IUserPromptService prompts, ILoggingService logging)
+        IUserPromptService prompts, ILoggingService logging, IUsageReportService usageReports)
     {
         _arduino = arduino;
         _volume = volume;
@@ -151,6 +152,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _panelLighting = panelLighting;
         _prompts = prompts;
         _logging = logging;
+        _usageReports = usageReports;
         SetRgb1Command = new AsyncRelayCommand(() => SendAsync($"RGB 0 {(byte)Rgb1Red} {(byte)Rgb1Green} {(byte)Rgb1Blue}"));
         SetRgb2Command = new AsyncRelayCommand(() => SendAsync($"RGB 1 {(byte)Rgb2Red} {(byte)Rgb2Green} {(byte)Rgb2Blue}"));
         MatrixClearCommand = new AsyncRelayCommand(() => SendAsync("MATRIX CLEAR"));
@@ -179,6 +181,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         ConfigureMicroSipCommand = new RelayCommand(_ => ConfigureMicroSip());
         ConfigureAutoLogonCommand = new AsyncRelayCommand(ConfigureAutoLogonAsync);
         OpenActivityLogCommand = new RelayCommand(_ => OpenActivityLogFolder());
+        ExportUsageCsvCommand = new AsyncRelayCommand(() => ExportUsageReportAsync(UsageReportFormat.Csv));
+        ExportUsageJsonCommand = new AsyncRelayCommand(() => ExportUsageReportAsync(UsageReportFormat.Json));
         CheckForUpdatesCommand = new AsyncRelayCommand(() => CheckForUpdatesAsync(false));
         InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync);
         UpdateControllerFirmwareCommand = new AsyncRelayCommand(UpdateControllerFirmwareAsync);
@@ -294,6 +298,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public ICommand ConfigureMicroSipCommand { get; }
     public ICommand ConfigureAutoLogonCommand { get; }
     public ICommand OpenActivityLogCommand { get; }
+    public ICommand ExportUsageCsvCommand { get; }
+    public ICommand ExportUsageJsonCommand { get; }
     public ICommand CheckForUpdatesCommand { get; }
     public ICommand InstallUpdateCommand { get; }
     public ICommand UpdateControllerFirmwareCommand { get; }
@@ -386,6 +392,40 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         Directory.CreateDirectory(folder);
         Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
+
+    private async Task ExportUsageReportAsync(UsageReportFormat format)
+    {
+        var extension = format == UsageReportFormat.Csv ? "csv" : "json";
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export resident technology usage report",
+            Filter = format == UsageReportFormat.Csv ? "CSV report|*.csv" : "JSON report|*.json",
+            DefaultExt = "." + extension,
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = $"DementiaComputerButtons-usage-{DateTime.Now:yyyyMMdd}.{extension}"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            var until = DateTimeOffset.UtcNow.AddTicks(1);
+            var platform = _configuration.Current.ResidentPlatform;
+            var request = new UsageReportRequest(until.AddDays(-30), until,
+                EmptyToNull(platform.ResidentId), EmptyToNull(platform.DeviceId));
+            await _usageReports.ExportAsync(request, dialog.FileName, format);
+            var summary = await _usageReports.SummarizeAsync(request);
+            OperationStatus = $"Usage report exported: {summary.TotalEvents} events from the last 30 days";
+            _logging.Information("usage_report_exported", $"format={format}; events={summary.TotalEvents}");
+        }
+        catch (Exception exception)
+        {
+            OperationStatus = $"REPORT EXPORT FAILED: {exception.Message}";
+            _logging.Error("usage_report_export_failed", exception, format.ToString());
+        }
+    }
+
+    private static string? EmptyToNull(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task CheckForUpdatesAsync(bool silent)
     {

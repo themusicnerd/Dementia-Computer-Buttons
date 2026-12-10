@@ -144,3 +144,50 @@ public interface ILoggingService
     void Warning(string eventName, string message);
     void Error(string eventName, Exception exception, string message);
 }
+
+public interface IUsageEventStore
+{
+    Task AppendAsync(UsageEvent usageEvent, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UsageEvent>> ReadAsync(UsageReportRequest request, CancellationToken cancellationToken = default);
+}
+
+public interface IUsageReportService
+{
+    Task<UsageReportSummary> SummarizeAsync(UsageReportRequest request, CancellationToken cancellationToken = default);
+    Task ExportAsync(UsageReportRequest request, string destinationPath, UsageReportFormat format,
+        CancellationToken cancellationToken = default);
+}
+
+public interface IResidentPlatformClient : IAsyncDisposable
+{
+    bool IsPaired { get; }
+    bool IsConnected { get; }
+    event EventHandler<RemoteCommandEnvelope>? CommandReceived;
+    event EventHandler<SharedPhotoAsset>? SharedPhotoChanged;
+    Task StartAsync(CancellationToken cancellationToken = default);
+    Task StopAsync(CancellationToken cancellationToken = default);
+    Task PublishUsageAsync(UsageEvent usageEvent, CancellationToken cancellationToken = default);
+}
+
+public interface IRealtimeCallService
+{
+    RealtimeCallSnapshot Current { get; }
+    event EventHandler<RealtimeCallSnapshot>? StatusChanged;
+    Task StartAsync(string contactId, CancellationToken cancellationToken = default);
+    Task AnswerAsync(CancellationToken cancellationToken = default);
+    Task RejectAsync(CancellationToken cancellationToken = default);
+    Task EndAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ITvRemoteConnector
+{
+    Task<IReadOnlyList<TvRemoteOperation>> GetOperationsAsync(CancellationToken cancellationToken = default);
+    Task SendAsync(string operationKey, CancellationToken cancellationToken = default);
+}
+
+public interface INewsletterConnector
+{
+    Task<NewsletterSnapshot> GetCurrentAsync(CancellationToken cancellationToken = default);
+    Task RequestRefreshAsync(CancellationToken cancellationToken = default);
+    Task RequestPrintAsync(CancellationToken cancellationToken = default);
+}

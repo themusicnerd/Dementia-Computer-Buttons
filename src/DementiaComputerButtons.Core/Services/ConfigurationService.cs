@@ -113,6 +113,13 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         configuration.Startup ??= new StartupConfiguration();
         configuration.ApplianceMode ??= new ApplianceModeConfiguration();
         configuration.Updates ??= new UpdateConfiguration();
+        configuration.ResidentPlatform ??= new ResidentPlatformConfiguration();
+        configuration.ResidentPlatform.AllowedCapabilities = configuration.ResidentPlatform.AllowedCapabilities is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(configuration.ResidentPlatform.AllowedCapabilities, StringComparer.OrdinalIgnoreCase);
+        foreach (var capability in new[] { ResidentCapabilities.ConsoleButtons, ResidentCapabilities.Calling,
+                     ResidentCapabilities.TvRemote, ResidentCapabilities.Newsletter, ResidentCapabilities.UsageReports })
+            configuration.ResidentPlatform.AllowedCapabilities.TryAdd(capability, false);
         configuration.IrCommands ??= new(StringComparer.OrdinalIgnoreCase);
         if (configuration.VolumeStepPercent is < 1 or > 25)
         {
@@ -183,6 +190,21 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         {
             _warnings.Add("Wallpaper rotation must be 1..1440 minutes; using 15.");
             configuration.Wallpaper.RotationMinutes = 15;
+        }
+        configuration.ResidentPlatform.ServiceUrl ??= string.Empty;
+        configuration.ResidentPlatform.ResidentId ??= string.Empty;
+        configuration.ResidentPlatform.DeviceId ??= string.Empty;
+        if (configuration.ResidentPlatform.UsageRetentionDays is < 30 or > 3650)
+        {
+            _warnings.Add("Usage retention must be 30..3650 days; using 365.");
+            configuration.ResidentPlatform.UsageRetentionDays = 365;
+        }
+        if (configuration.ResidentPlatform.Enabled &&
+            (!Uri.TryCreate(configuration.ResidentPlatform.ServiceUrl, UriKind.Absolute, out var platformUri) ||
+             platformUri.Scheme != Uri.UriSchemeHttps))
+        {
+            _warnings.Add("The resident platform requires an HTTPS service URL; integration was disabled.");
+            configuration.ResidentPlatform.Enabled = false;
         }
         configuration.Wallpaper.SourceFolder ??= string.Empty;
         configuration.Wallpaper.GooglePhotosAlbumUrl ??= string.Empty;

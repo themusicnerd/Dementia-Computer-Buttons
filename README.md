@@ -25,6 +25,11 @@ points for VLC, browser content, Zoom, MicroSIP and future IR hardware.
 - `installer`: WiX source for the versioned x64 MSI package.
 - `docs`: architecture, protocol, hardware, testing and future IR design.
 
+The planned authenticated resident technology platform, WebRTC calling,
+cross-platform caregiver/family app, shared photo backgrounds, TV Remote and
+Daily Newsletter adapters, and usage reporting are described in
+[`docs/resident-platform.md`](docs/resident-platform.md).
+
 ## Prerequisites
 
 - Windows 11
@@ -179,7 +184,7 @@ Create the self-contained application and Windows Installer package:
 ```powershell
 .\tools\Publish-DadConsole.ps1
 .\tools\Build-Msi.ps1
-msiexec.exe /i .\dist\DementiaComputerButtons-0.1.14-x64.msi
+msiexec.exe /i .\dist\DementiaComputerButtons-0.1.15-x64.msi
 ```
 
 The MSI is self-contained and creates an all-users Start Menu shortcut. The

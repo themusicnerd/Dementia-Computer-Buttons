@@ -181,6 +181,10 @@ public partial class App : WpfApplication
     private static void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<ILoggingService, FileLoggingService>();
+        services.AddSingleton<IUsageEventStore>(_ => new JsonLineUsageEventStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DementiaComputerButtons", "usage")));
+        services.AddSingleton<IUsageReportService, UsageReportService>();
         services.AddSingleton<IConfigurationService>(provider =>
         {
             var configurationDirectory = Path.Combine(

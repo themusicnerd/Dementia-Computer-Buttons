@@ -31,7 +31,29 @@ public sealed class AppConfiguration
     public StartupConfiguration Startup { get; set; } = new();
     public ApplianceModeConfiguration ApplianceMode { get; set; } = new();
     public UpdateConfiguration Updates { get; set; } = new();
+    public ResidentPlatformConfiguration ResidentPlatform { get; set; } = new();
     public Dictionary<string, string> IrCommands { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class ResidentPlatformConfiguration
+{
+    public bool Enabled { get; set; }
+    public string ServiceUrl { get; set; } = string.Empty;
+    public string ResidentId { get; set; } = string.Empty;
+    public string DeviceId { get; set; } = string.Empty;
+    public bool RemoteAssistanceEnabled { get; set; }
+    public bool RequireResidentConfirmation { get; set; } = true;
+    public bool WebRtcCallingEnabled { get; set; }
+    public bool AutoAnswerTrustedCaregivers { get; set; }
+    public int UsageRetentionDays { get; set; } = 365;
+    public Dictionary<string, bool> AllowedCapabilities { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [ResidentCapabilities.ConsoleButtons] = false,
+        [ResidentCapabilities.Calling] = false,
+        [ResidentCapabilities.TvRemote] = false,
+        [ResidentCapabilities.Newsletter] = false,
+        [ResidentCapabilities.UsageReports] = false
+    };
 }
 
 public sealed class WallpaperConfiguration

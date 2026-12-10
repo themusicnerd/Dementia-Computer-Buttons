@@ -255,4 +255,26 @@ public sealed class ButtonActionServiceTests
         Assert.Equal(1, display.BlackoutCount);
         Assert.Equal(1, vlc.StopCount);
     }
+
+    [Fact]
+    public async Task PhysicalPressRecordsPrivacySafeButtonAndSemanticActionEvents()
+    {
+        var events = new TestUsageEvents();
+        var configuration = new AppConfiguration();
+        configuration.ResidentPlatform.ResidentId = "resident-1";
+        configuration.ResidentPlatform.DeviceId = "device-1";
+        var service = new ButtonActionService(new TestVolume(), new TestConfiguration(configuration),
+            new SystemStateService(new TestLog()), new TestAudioRouting(), new TestVlc(), new TestBrowser(),
+            new TestCalls(), new TestOsd(), new TestLog(), null, null, events);
+
+        await service.HandleAsync(new ButtonEvent("PANEL_5", "DOWN", 1));
+        await service.HandleAsync(new ButtonEvent("PANEL_5", "UP", 2));
+
+        Assert.Contains(events.Events, item => item.Category == "button" && item.Action == "button.press");
+        var action = Assert.Single(events.Events, item => item.Category == "action");
+        Assert.Equal("media.youtube.open", action.Action);
+        Assert.Equal("resident-1", action.ResidentId);
+        Assert.Equal("device-1", action.DeviceId);
+        Assert.DoesNotContain(configuration.Content.YouTubeUrl, action.Properties?.Values ?? []);
+    }
 }
