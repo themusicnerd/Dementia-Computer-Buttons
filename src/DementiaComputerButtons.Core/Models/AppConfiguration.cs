@@ -19,6 +19,8 @@ public sealed class AppConfiguration
     };
     public Dictionary<string, string> LongPressButtonMappings { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["PANEL_3"] = "CALL_ADRIAN_ZOOM",
+        ["PANEL_4"] = "CALL_YVONNE_ZOOM",
         ["PANEL_5"] = "OPEN_SPOTIFY",
         ["PANEL_7"] = "BLACKOUT"
     };
@@ -28,11 +30,28 @@ public sealed class AppConfiguration
     public LightingConfiguration Lighting { get; set; } = new();
     public DisplayScheduleConfiguration DisplaySchedule { get; set; } = new();
     public WallpaperConfiguration Wallpaper { get; set; } = new();
+    public CalendarConfiguration Calendar { get; set; } = new();
+    public WebPanelConfiguration WebPanel { get; set; } = new();
     public StartupConfiguration Startup { get; set; } = new();
     public ApplianceModeConfiguration ApplianceMode { get; set; } = new();
     public UpdateConfiguration Updates { get; set; } = new();
     public ResidentPlatformConfiguration ResidentPlatform { get; set; } = new();
     public Dictionary<string, string> IrCommands { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class CalendarConfiguration
+{
+    public bool Enabled { get; set; }
+    public bool ShowOnBlackoutScreen { get; set; } = true;
+    public string IcsUrl { get; set; } = string.Empty;
+    public int RefreshMinutes { get; set; } = 15;
+}
+
+public sealed class WebPanelConfiguration
+{
+    public bool Enabled { get; set; }
+    public int Port { get; set; } = 8765;
+    public string AccessToken { get; set; } = string.Empty;
 }
 
 public sealed class ResidentPlatformConfiguration
@@ -134,6 +153,7 @@ public sealed class ContactCallConfiguration
     public string DisplayName { get; set; } = string.Empty;
     public string Method { get; set; } = "None";
     public string Target { get; set; } = string.Empty;
+    public string ZoomTarget { get; set; } = string.Empty;
     public string PhotoPath { get; set; } = string.Empty;
 }
 

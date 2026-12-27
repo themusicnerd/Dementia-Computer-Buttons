@@ -64,7 +64,9 @@ clock. Double-click that icon to restore the console. To stop the controller
 application, right-click the icon and select **Exit Dementia Computer Buttons**.
 
 Contact 1 and Contact 2 can each independently use a Zoom link or a standard `sip:`
-address. MicroSIP is preferred because its command line supports both dialling
+address for a normal press. Each contact also has a separate **Hold for Zoom**
+link. Holding that person's physical button for the configured long-press time
+opens the Zoom link without first starting the normal call. MicroSIP is preferred because its command line supports both dialling
 and `/hangupall`, allowing Stop/Home to end calls without screen automation. A
 registered generic softphone remains a fallback. No credentials are stored in
 source code.
@@ -117,7 +119,7 @@ album URL. No Google sign-in or API key is required. The application checks the
 album every 15 minutes, selects the newest-added photo with capture time as the
 tie-breaker, and uses Google's capture timestamp for the overlay. The image is
 downloaded only when its media ID changes. Its matching description is refreshed
-hourly and displayed as at most three small lines along the bottom. A cached copy
+hourly and displayed in full in smaller text along the bottom. A cached copy
 remains available during outages; repeated failures back off up to six hours.
 The sharing link is not written to logs, but it is included in configuration
 exports and must be treated like a password.
@@ -156,6 +158,31 @@ The call screen shows calling/ringing/connecting/connected state, connected-call
 duration, the configured contact photo, and live microphone/speaker peak meters.
 The meters use Windows endpoint levels only and never record audio.
 
+When Zoom exposes an incoming call or meeting invitation with accessible Accept
+and Decline controls, the application detects it without screen coordinates.
+The panel lights flash and either person button answers it; Stop declines it.
+Zoom must be running and signed in. Incoming Zoom behaviour should be verified
+after Zoom client updates because its accessibility interface is owned by Zoom.
+
+## Calendar and touchscreen panel
+
+The Display & Photos tab accepts Google Calendar's **Secret address in iCal
+format**. It is read-only, refreshes every 15 minutes by default, understands
+recurring and all-day events, and retains the last good calendar during an
+outage. When enabled, the blackout clock screen shows the current month with
+today circled, marks dates containing events, and lists today's events below.
+The iCal address grants access to the calendar and is included in settings
+exports, so treat both as sensitive files.
+
+The Apps & System tab can serve a Crestron-friendly 3 x 3 virtual panel on the
+local network. It follows the physical layout and sends button down, up and hold
+gestures through the same `ButtonActionService`; it does not duplicate action
+logic. Every state and action API request requires the generated 192-bit access
+token. The token is held in the URL fragment, which browsers do not send in the
+initial page request, then supplied as an authorisation header. Use the panel
+only on a trusted LAN or private VPN because its local HTTP traffic is not TLS
+encrypted. Regenerate the token if its link is disclosed.
+
 Run all automated tests:
 
 ```powershell
@@ -184,7 +211,7 @@ Create the self-contained application and Windows Installer package:
 ```powershell
 .\tools\Publish-DadConsole.ps1
 .\tools\Build-Msi.ps1
-msiexec.exe /i .\dist\DementiaComputerButtons-0.1.15-x64.msi
+msiexec.exe /i .\dist\DementiaComputerButtons-0.1.16-x64.msi
 ```
 
 The MSI is self-contained and creates an all-users Start Menu shortcut. The

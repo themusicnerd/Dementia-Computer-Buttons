@@ -130,6 +130,28 @@ public sealed class ConfigurationServiceTests
             await service.LoadAsync();
 
             Assert.Equal("BLACKOUT", service.Current.LongPressButtonMappings["PANEL_7"]);
+            Assert.Equal("CALL_ADRIAN_ZOOM", service.Current.LongPressButtonMappings["PANEL_3"]);
+            Assert.Equal("CALL_YVONNE_ZOOM", service.Current.LongPressButtonMappings["PANEL_4"]);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task SavesSeparateZoomTargetsForBothContacts()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcb-zoom-{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new ConfigurationService(path, new TestLog());
+            service.Current.Calls.Adrian.ZoomTarget = "https://zoom.us/j/111";
+            service.Current.Calls.Yvonne.ZoomTarget = "https://zoom.us/j/222";
+            await service.SaveAsync();
+
+            var reloaded = new ConfigurationService(path, new TestLog());
+            await reloaded.LoadAsync();
+
+            Assert.Equal("https://zoom.us/j/111", reloaded.Current.Calls.Adrian.ZoomTarget);
+            Assert.Equal("https://zoom.us/j/222", reloaded.Current.Calls.Yvonne.ZoomTarget);
         }
         finally { File.Delete(path); }
     }
@@ -215,6 +237,48 @@ public sealed class ConfigurationServiceTests
             Assert.Equal("GooglePhotos", reloaded.Current.Wallpaper.SourceType);
             Assert.Equal("https://photos.app.goo.gl/example", reloaded.Current.Wallpaper.GooglePhotosAlbumUrl);
             Assert.Equal(15, reloaded.Current.Wallpaper.RotationMinutes);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task SavesCalendarAndAuthenticatedTouchPanelSettings()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcb-calendar-{Guid.NewGuid():N}.json");
+        try
+        {
+            var service = new ConfigurationService(path, new TestLog());
+            service.Current.Calendar.Enabled = true;
+            service.Current.Calendar.IcsUrl = "https://calendar.google.com/calendar/ical/private/basic.ics";
+            service.Current.Calendar.RefreshMinutes = 10;
+            service.Current.WebPanel.Enabled = true;
+            service.Current.WebPanel.Port = 9876;
+            await service.SaveAsync();
+
+            var reloaded = new ConfigurationService(path, new TestLog());
+            await reloaded.LoadAsync();
+
+            Assert.True(reloaded.Current.Calendar.Enabled);
+            Assert.Equal(10, reloaded.Current.Calendar.RefreshMinutes);
+            Assert.True(reloaded.Current.WebPanel.Enabled);
+            Assert.Equal(9876, reloaded.Current.WebPanel.Port);
+            Assert.True(reloaded.Current.WebPanel.AccessToken.Length >= 32);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task UnsafeCalendarAddressIsDisabled()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcb-calendar-http-{Guid.NewGuid():N}.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, """{"calendar":{"enabled":true,"icsUrl":"http://example.test/private.ics"}}""");
+            var service = new ConfigurationService(path, new TestLog());
+            await service.LoadAsync();
+
+            Assert.False(service.Current.Calendar.Enabled);
+            Assert.Contains(service.Warnings, warning => warning.Contains("HTTPS iCal", StringComparison.Ordinal));
         }
         finally { File.Delete(path); }
     }

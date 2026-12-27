@@ -143,9 +143,51 @@ public sealed class ButtonActionServiceTests
             new TestAudioRouting(), new TestVlc(), new TestBrowser(), calls, new TestOsd(), new TestLog());
 
         await service.HandleAsync(new ButtonEvent(button, "DOWN", 1));
+        Assert.Null(calls.Contact);
+        await service.HandleAsync(new ButtonEvent(button, "UP", 100));
 
         Assert.Equal(contact, calls.Contact);
+        Assert.Null(calls.MethodOverride);
         Assert.Equal(expectedState, state.Current);
+    }
+
+    [Theory]
+    [InlineData("PANEL_3", "ADRIAN", DadConsoleState.CallingAdrian)]
+    [InlineData("PANEL_4", "YVONNE", DadConsoleState.CallingMum)]
+    public async Task HoldingContactButtonUsesItsSeparateZoomCall(string button, string contact, DadConsoleState expectedState)
+    {
+        var calls = new TestCalls();
+        var state = new SystemStateService(new TestLog());
+        var service = new ButtonActionService(new TestVolume(), new TestConfiguration(new AppConfiguration()), state,
+            new TestAudioRouting(), new TestVlc(), new TestBrowser(), calls, new TestOsd(), new TestLog());
+
+        await service.HandleAsync(new ButtonEvent(button, "DOWN", 1));
+        await service.HandleAsync(new ButtonEvent(button, "LONG", 1501));
+        await service.HandleAsync(new ButtonEvent(button, "UP", 1600));
+
+        Assert.Equal(contact, calls.Contact);
+        Assert.Equal("Zoom", calls.MethodOverride);
+        Assert.Equal(expectedState, state.Current);
+    }
+
+    [Theory]
+    [InlineData("PANEL_3")]
+    [InlineData("PANEL_4")]
+    public async Task EitherContactButtonAnswersDetectedIncomingZoomCall(string button)
+    {
+        var calls = new TestCalls { ZoomIncoming = true };
+        var service = new ButtonActionService(new TestVolume(), new TestConfiguration(new AppConfiguration()),
+            new SystemStateService(new TestLog()), new TestAudioRouting(), new TestVlc(), new TestBrowser(), calls,
+            new TestOsd(), new TestLog());
+
+        await service.HandleAsync(new ButtonEvent(button, "DOWN", 1));
+        await service.HandleAsync(new ButtonEvent(button, "LONG", 1501));
+        await service.HandleAsync(new ButtonEvent(button, "UP", 1600));
+
+        Assert.Equal(1, calls.AnswerCount);
+        Assert.Null(calls.Contact);
+        Assert.Equal(CallStatus.Connected, calls.Current.Status);
+        Assert.Equal("Zoom", calls.Current.Method);
     }
 
     [Fact]
@@ -204,6 +246,7 @@ public sealed class ButtonActionServiceTests
             new TestAudioRouting(), new TestVlc(), new TestBrowser(), calls, osd, new TestLog());
 
         await service.HandleAsync(new ButtonEvent("PANEL_3", "DOWN", 1));
+        await service.HandleAsync(new ButtonEvent("PANEL_3", "UP", 100));
 
         Assert.Null(calls.Contact);
         Assert.Equal(DadConsoleState.Home, state.Current);

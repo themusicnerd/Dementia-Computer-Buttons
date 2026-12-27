@@ -3,18 +3,23 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using DementiaComputerButtons.Core.Abstractions;
+using DementiaComputerButtons.Core.Models;
+using System.Windows.Controls;
 
 namespace DementiaComputerButtons;
 
 public partial class BlackoutWindow : Window
 {
+    private readonly IResidentCalendarService _calendar;
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _use24HourClock;
     private string _dateFormat = "dddd, dd/MM/yyyy";
     public event EventHandler? UserWakeRequested;
 
-    public BlackoutWindow()
+    public BlackoutWindow(IResidentCalendarService calendar)
     {
+        _calendar = calendar;
         InitializeComponent();
         Left = SystemParameters.VirtualScreenLeft;
         Top = SystemParameters.VirtualScreenTop;
@@ -25,6 +30,7 @@ public partial class BlackoutWindow : Window
         _clockTimer.Tick += (_, _) => UpdateClock();
         BuildAnalogueFace();
         _clockTimer.Start();
+        _calendar.Changed += (_, snapshot) => Dispatcher.Invoke(() => RenderCalendar(snapshot));
         UpdateClock();
     }
 
@@ -43,6 +49,9 @@ public partial class BlackoutWindow : Window
         AnaloguePeriodText.Foreground = brush;
         WakePromptText.Foreground = brush;
         WakePromptText.Text = wakePrompt;
+        CalendarPanel.Opacity = ClockPanel.Opacity;
+        CalendarMonthText.Foreground = brush;
+        CalendarStatusText.Foreground = brush;
         foreach (var text in AnalogueClock.Children.OfType<System.Windows.Controls.TextBlock>()) text.Foreground = brush;
         foreach (var shape in AnalogueClock.Children.OfType<Shape>())
         {
@@ -50,6 +59,76 @@ public partial class BlackoutWindow : Window
             if (shape is not Ellipse || shape.Stroke is not null) shape.Stroke = brush;
         }
         if (visible) UpdateClock();
+        RenderCalendar(_calendar.Current, brush);
+    }
+
+    public void ConfigureCalendar(bool visible)
+    {
+        CalendarPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumn(ClockPanel, visible ? 1 : 0);
+        Grid.SetColumnSpan(ClockPanel, visible ? 1 : 2);
+        RenderCalendar(_calendar.Current);
+    }
+
+    private void RenderCalendar(ResidentCalendarSnapshot snapshot, SolidColorBrush? requestedBrush = null)
+    {
+        var brush = requestedBrush ?? CalendarMonthText.Foreground as SolidColorBrush ?? System.Windows.Media.Brushes.LightGray;
+        var today = DateTime.Today;
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        CalendarMonthText.Text = monthStart.ToString("MMMM yyyy").ToUpperInvariant();
+        CalendarDays.Children.Clear();
+        foreach (var heading in new[] { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" })
+            CalendarDays.Children.Add(new TextBlock { Text = heading, Foreground = brush, FontSize = 18,
+                FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(2, 5, 2, 12) });
+        var offset = ((int)monthStart.DayOfWeek + 6) % 7;
+        var first = monthStart.AddDays(-offset);
+        var eventDates = snapshot.Events.SelectMany(item => EventDates(item, monthStart, monthStart.AddMonths(1)))
+            .ToHashSet();
+        for (var index = 0; index < 42; index++)
+        {
+            var date = first.AddDays(index);
+            var text = new TextBlock { Text = date.Day.ToString(), Foreground = brush, FontSize = 26,
+                FontWeight = date.Date == today ? FontWeights.Bold : FontWeights.Normal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center };
+            var cell = new Grid { Height = 48, Opacity = date.Month == monthStart.Month ? 1 : .3 };
+            if (date.Date == today)
+                cell.Children.Add(new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22),
+                    BorderBrush = brush, BorderThickness = new Thickness(3), HorizontalAlignment = System.Windows.HorizontalAlignment.Center });
+            cell.Children.Add(text);
+            if (eventDates.Contains(DateOnly.FromDateTime(date)))
+                cell.Children.Add(new TextBlock { Text = "•", Foreground = brush, FontSize = 20,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, 0, -5) });
+            CalendarDays.Children.Add(cell);
+        }
+        CalendarEvents.Children.Clear();
+        var todayEvents = snapshot.Events.Where(item => OccursOn(item, DateOnly.FromDateTime(today))).Take(6).ToArray();
+        foreach (var item in todayEvents)
+        {
+            var time = item.IsAllDay ? "ALL DAY" : item.StartsAt.LocalDateTime.ToString("h:mm tt");
+            CalendarEvents.Children.Add(new TextBlock { Text = $"{time}   {item.Title}", Foreground = brush,
+                FontSize = 25, Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
+        }
+        if (todayEvents.Length == 0)
+            CalendarEvents.Children.Add(new TextBlock { Text = "No events today", Foreground = brush,
+                FontSize = 23, Opacity = .7 });
+        CalendarStatusText.Text = snapshot.Error ?? string.Empty;
+    }
+
+    private static IEnumerable<DateOnly> EventDates(ResidentCalendarEvent item, DateTime from, DateTime until)
+    {
+        var start = item.StartsAt.LocalDateTime.Date;
+        var end = item.IsAllDay ? item.EndsAt.LocalDateTime.Date.AddDays(-1) : item.EndsAt.LocalDateTime.Date;
+        for (var date = start; date <= end && date < until; date = date.AddDays(1))
+            if (date >= from) yield return DateOnly.FromDateTime(date);
+    }
+
+    private static bool OccursOn(ResidentCalendarEvent item, DateOnly day)
+    {
+        var start = DateOnly.FromDateTime(item.StartsAt.LocalDateTime);
+        var end = DateOnly.FromDateTime(item.EndsAt.LocalDateTime);
+        return item.IsAllDay ? day >= start && day < end : day >= start && day <= end;
     }
 
     private void UpdateClock()

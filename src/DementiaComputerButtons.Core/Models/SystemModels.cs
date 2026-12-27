@@ -53,6 +53,16 @@ public sealed record CallSnapshot(
     DateTimeOffset? StartedAtUtc = null,
     DateTimeOffset? ConnectedAtUtc = null);
 
+public sealed record ZoomIncomingCall(string DisplayName, string WindowTitle);
+
+public sealed record ResidentCalendarEvent(string Title, DateTimeOffset StartsAt, DateTimeOffset EndsAt, bool IsAllDay, string Location = "");
+
+public sealed record ResidentCalendarSnapshot(DateOnly DisplayMonth, IReadOnlyList<ResidentCalendarEvent> Events,
+    DateTimeOffset? UpdatedAt = null, string? Error = null)
+{
+    public static ResidentCalendarSnapshot Empty { get; } = new(DateOnly.FromDateTime(DateTime.Today), []);
+}
+
 public sealed record ButtonEvent(string Button, string Action, long UptimeMilliseconds);
 
 public enum ControllerMessageKind

@@ -51,6 +51,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private readonly IUserPromptService _prompts;
     private readonly ILoggingService _logging;
     private readonly IUsageReportService _usageReports;
+    private readonly IResidentCalendarService _calendar;
+    private readonly ITouchPanelWebService _webPanel;
     private TaskCompletionSource<string>? _buttonWaiter;
     private string? _expectedButton;
     private SensorSnapshot? _sensors;
@@ -77,9 +79,11 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private string _adrianCallMethod = "None";
     private string _adrianDisplayName = "Contact 1";
     private string _adrianCallTarget = string.Empty;
+    private string _adrianZoomTarget = string.Empty;
     private string _yvonneCallMethod = "None";
     private string _yvonneDisplayName = "Contact 2";
     private string _yvonneCallTarget = string.Empty;
+    private string _yvonneZoomTarget = string.Empty;
     private bool _callQuietHoursEnabled;
     private string _callQuietFrom = "22:00";
     private string _callQuietUntil = "07:00";
@@ -120,6 +124,13 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private string _wallpaperDateFormat = "dd MMMM yyyy";
     private string _wallpaperTimeFormat = "h:mm tt";
     private string _wallpaperStatus = "Wallpaper rotation is disabled";
+    private bool _calendarEnabled;
+    private bool _calendarShowOnBlackout = true;
+    private string _calendarIcsUrl = string.Empty;
+    private double _calendarRefreshMinutes = 15;
+    private bool _webPanelEnabled;
+    private double _webPanelPort = 8765;
+    private string _webPanelAccessToken = string.Empty;
 
     public DiagnosticsViewModel(IArduinoService arduino, IVolumeService volume, ISystemStateService state, IButtonActionService actions,
         IConfigurationService configuration,
@@ -133,7 +144,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         IWallpaperService wallpaper,
         DisplayScheduleService displaySchedule,
         PanelLightingService panelLighting,
-        IUserPromptService prompts, ILoggingService logging, IUsageReportService usageReports)
+        IUserPromptService prompts, ILoggingService logging, IUsageReportService usageReports,
+        IResidentCalendarService calendar, ITouchPanelWebService webPanel)
     {
         _arduino = arduino;
         _volume = volume;
@@ -153,6 +165,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _prompts = prompts;
         _logging = logging;
         _usageReports = usageReports;
+        _calendar = calendar;
+        _webPanel = webPanel;
         SetRgb1Command = new AsyncRelayCommand(() => SendAsync($"RGB 0 {(byte)Rgb1Red} {(byte)Rgb1Green} {(byte)Rgb1Blue}"));
         SetRgb2Command = new AsyncRelayCommand(() => SendAsync($"RGB 1 {(byte)Rgb2Red} {(byte)Rgb2Green} {(byte)Rgb2Blue}"));
         MatrixClearCommand = new AsyncRelayCommand(() => SendAsync("MATRIX CLEAR"));
@@ -189,6 +203,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         BrowseWallpaperFolderCommand = new RelayCommand(_ => BrowseForWallpaperFolder());
         RefreshWallpaperCommand = new AsyncRelayCommand(RefreshWallpaperAsync);
         NextWallpaperCommand = new AsyncRelayCommand(NextWallpaperAsync);
+        RefreshCalendarCommand = new AsyncRelayCommand(() => _calendar.RefreshAsync());
+        RegenerateWebPanelTokenCommand = new RelayCommand(_ =>
+        {
+            WebPanelAccessToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        });
+        CopyWebPanelUrlCommand = new RelayCommand(_ => System.Windows.Clipboard.SetText(WebPanelUrl));
 
         var buttonNames = new[] { "Volume Down", "Volume Up", NormalizeName(configuration.Current.Calls.Adrian.DisplayName, "Contact 1"),
             NormalizeName(configuration.Current.Calls.Yvonne.DisplayName, "Contact 2"), "TV", "Video", "Stop/Home", "Speakers" };
@@ -213,10 +233,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         AdrianDisplayName = NormalizeName(configuration.Current.Calls.Adrian.DisplayName, "Contact 1");
         AdrianCallMethod = configuration.Current.Calls.Adrian.Method;
         AdrianCallTarget = configuration.Current.Calls.Adrian.Target;
+        AdrianZoomTarget = configuration.Current.Calls.Adrian.ZoomTarget;
         AdrianPhotoPath = configuration.Current.Calls.Adrian.PhotoPath;
         YvonneDisplayName = NormalizeName(configuration.Current.Calls.Yvonne.DisplayName, "Contact 2");
         YvonneCallMethod = configuration.Current.Calls.Yvonne.Method;
         YvonneCallTarget = configuration.Current.Calls.Yvonne.Target;
+        YvonneZoomTarget = configuration.Current.Calls.Yvonne.ZoomTarget;
         YvonnePhotoPath = configuration.Current.Calls.Yvonne.PhotoPath;
         CallQuietHoursEnabled = configuration.Current.Calls.QuietHours.Enabled;
         CallQuietFrom = configuration.Current.Calls.QuietHours.From;
@@ -232,6 +254,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         BlackoutFrom = configuration.Current.DisplaySchedule.BlackoutFrom;
         ResumeAt = configuration.Current.DisplaySchedule.ResumeAt;
         LoadWallpaperEditor(configuration.Current.Wallpaper);
+        LoadCalendarAndPanelEditor(configuration.Current);
         StartWithWindows = configuration.Current.Startup.StartWithWindows || startup.IsEnabled;
         ProtectSession = configuration.Current.ApplianceMode.ProtectSession || applianceMode.IsSessionProtectionEnabled;
         RefreshAudioDevices();
@@ -306,6 +329,9 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public ICommand BrowseWallpaperFolderCommand { get; }
     public ICommand RefreshWallpaperCommand { get; }
     public ICommand NextWallpaperCommand { get; }
+    public ICommand RefreshCalendarCommand { get; }
+    public ICommand RegenerateWebPanelTokenCommand { get; }
+    public ICommand CopyWebPanelUrlCommand { get; }
 
     public string ConnectionStatus { get => _connectionStatus; private set => Set(ref _connectionStatus, value); }
     public string Port { get => _port; private set => Set(ref _port, value); }
@@ -331,10 +357,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public string AdrianCallMethod { get => _adrianCallMethod; set => Set(ref _adrianCallMethod, value); }
     public string AdrianDisplayName { get => _adrianDisplayName; set => Set(ref _adrianDisplayName, value); }
     public string AdrianCallTarget { get => _adrianCallTarget; set => Set(ref _adrianCallTarget, value); }
+    public string AdrianZoomTarget { get => _adrianZoomTarget; set => Set(ref _adrianZoomTarget, value); }
     public string AdrianPhotoPath { get => _adrianPhotoPath; set => Set(ref _adrianPhotoPath, value); }
     public string YvonneCallMethod { get => _yvonneCallMethod; set => Set(ref _yvonneCallMethod, value); }
     public string YvonneDisplayName { get => _yvonneDisplayName; set => Set(ref _yvonneDisplayName, value); }
     public string YvonneCallTarget { get => _yvonneCallTarget; set => Set(ref _yvonneCallTarget, value); }
+    public string YvonneZoomTarget { get => _yvonneZoomTarget; set => Set(ref _yvonneZoomTarget, value); }
     public string YvonnePhotoPath { get => _yvonnePhotoPath; set => Set(ref _yvonnePhotoPath, value); }
     public bool CallQuietHoursEnabled { get => _callQuietHoursEnabled; set => Set(ref _callQuietHoursEnabled, value); }
     public string CallQuietFrom { get => _callQuietFrom; set => Set(ref _callQuietFrom, value); }
@@ -378,6 +406,14 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public string WallpaperDateFormat { get => _wallpaperDateFormat; set => Set(ref _wallpaperDateFormat, value); }
     public string WallpaperTimeFormat { get => _wallpaperTimeFormat; set => Set(ref _wallpaperTimeFormat, value); }
     public string WallpaperStatus { get => _wallpaperStatus; private set => Set(ref _wallpaperStatus, value); }
+    public bool CalendarEnabled { get => _calendarEnabled; set => Set(ref _calendarEnabled, value); }
+    public bool CalendarShowOnBlackout { get => _calendarShowOnBlackout; set => Set(ref _calendarShowOnBlackout, value); }
+    public string CalendarIcsUrl { get => _calendarIcsUrl; set => Set(ref _calendarIcsUrl, value); }
+    public double CalendarRefreshMinutes { get => _calendarRefreshMinutes; set => Set(ref _calendarRefreshMinutes, value); }
+    public bool WebPanelEnabled { get => _webPanelEnabled; set => Set(ref _webPanelEnabled, value); }
+    public double WebPanelPort { get => _webPanelPort; set { Set(ref _webPanelPort, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
+    public string WebPanelAccessToken { get => _webPanelAccessToken; set { Set(ref _webPanelAccessToken, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
+    public string WebPanelUrl => $"http://{Environment.MachineName}:{(int)Math.Round(WebPanelPort)}/#token={WebPanelAccessToken}";
     public bool VolumeDownLightOn => PreviewLight(0);
     public bool VolumeUpLightOn => PreviewLight(1);
     public bool TvLightOn => PreviewLight(2);
@@ -587,10 +623,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _configuration.Current.Calls.Adrian.DisplayName = NormalizeName(AdrianDisplayName, "Contact 1");
             _configuration.Current.Calls.Adrian.Method = AdrianCallMethod;
             _configuration.Current.Calls.Adrian.Target = AdrianCallTarget.Trim();
+            _configuration.Current.Calls.Adrian.ZoomTarget = AdrianZoomTarget.Trim();
             _configuration.Current.Calls.Adrian.PhotoPath = AdrianPhotoPath.Trim();
             _configuration.Current.Calls.Yvonne.DisplayName = NormalizeName(YvonneDisplayName, "Contact 2");
             _configuration.Current.Calls.Yvonne.Method = YvonneCallMethod;
             _configuration.Current.Calls.Yvonne.Target = YvonneCallTarget.Trim();
+            _configuration.Current.Calls.Yvonne.ZoomTarget = YvonneZoomTarget.Trim();
             _configuration.Current.Calls.Yvonne.PhotoPath = YvonnePhotoPath.Trim();
             if (!TimeOnly.TryParseExact(CallQuietFrom, "HH:mm", out _) || !TimeOnly.TryParseExact(CallQuietUntil, "HH:mm", out _))
                 throw new InvalidOperationException("Call quiet hours must use 24-hour HH:mm format, for example 22:00 and 07:00.");
@@ -629,6 +667,16 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
                 ? "dd MMMM yyyy" : WallpaperDateFormat.Trim();
             _configuration.Current.Wallpaper.TimeFormat = string.IsNullOrWhiteSpace(WallpaperTimeFormat)
                 ? "h:mm tt" : WallpaperTimeFormat.Trim();
+            if (CalendarEnabled && (!Uri.TryCreate(CalendarIcsUrl.Trim(), UriKind.Absolute, out var calendarUri) ||
+                calendarUri.Scheme != Uri.UriSchemeHttps))
+                throw new InvalidOperationException("Google Calendar needs its HTTPS secret iCal address.");
+            _configuration.Current.Calendar.Enabled = CalendarEnabled;
+            _configuration.Current.Calendar.ShowOnBlackoutScreen = CalendarShowOnBlackout;
+            _configuration.Current.Calendar.IcsUrl = CalendarIcsUrl.Trim();
+            _configuration.Current.Calendar.RefreshMinutes = (int)Math.Clamp(Math.Round(CalendarRefreshMinutes), 5, 1440);
+            _configuration.Current.WebPanel.Enabled = WebPanelEnabled;
+            _configuration.Current.WebPanel.Port = (int)Math.Clamp(Math.Round(WebPanelPort), 1024, 65535);
+            _configuration.Current.WebPanel.AccessToken = WebPanelAccessToken.Trim();
             _configuration.Current.Startup.StartWithWindows = StartWithWindows;
             _configuration.Current.ApplianceMode.ProtectSession = ProtectSession;
             _configuration.Current.Controller.LongPressMilliseconds = (int)Math.Clamp(Math.Round(LongPressMilliseconds), 500, 10000);
@@ -637,6 +685,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             var systemWarnings = ApplyOptionalSystemSettings();
             _displaySchedule.Evaluate();
             _wallpaper.ApplyConfiguration();
+            await _calendar.RefreshAsync();
+            await _webPanel.RestartAsync();
             string savedStatus;
             if (_arduino.Connection.IsConnected && Version.TryParse(_arduino.Connection.FirmwareVersion, out var firmwareVersion) &&
                 firmwareVersion >= new Version(0, 2, 2))
@@ -755,10 +805,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         AdrianDisplayName = NormalizeName(current.Calls.Adrian.DisplayName, "Contact 1");
         AdrianCallMethod = current.Calls.Adrian.Method;
         AdrianCallTarget = current.Calls.Adrian.Target;
+        AdrianZoomTarget = current.Calls.Adrian.ZoomTarget;
         AdrianPhotoPath = current.Calls.Adrian.PhotoPath;
         YvonneDisplayName = NormalizeName(current.Calls.Yvonne.DisplayName, "Contact 2");
         YvonneCallMethod = current.Calls.Yvonne.Method;
         YvonneCallTarget = current.Calls.Yvonne.Target;
+        YvonneZoomTarget = current.Calls.Yvonne.ZoomTarget;
         YvonnePhotoPath = current.Calls.Yvonne.PhotoPath;
         CallQuietHoursEnabled = current.Calls.QuietHours.Enabled;
         CallQuietFrom = current.Calls.QuietHours.From;
@@ -774,6 +826,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         BlackoutFrom = current.DisplaySchedule.BlackoutFrom;
         ResumeAt = current.DisplaySchedule.ResumeAt;
         LoadWallpaperEditor(current.Wallpaper);
+        LoadCalendarAndPanelEditor(current);
         StartWithWindows = current.Startup.StartWithWindows;
         ProtectSession = current.ApplianceMode.ProtectSession;
         PanelBrightness = current.Lighting.PanelBrightnessPercent;
@@ -798,6 +851,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         WallpaperShowDescription = settings.ShowDescription;
         WallpaperDateFormat = settings.DateFormat;
         WallpaperTimeFormat = settings.TimeFormat;
+    }
+
+    private void LoadCalendarAndPanelEditor(AppConfiguration settings)
+    {
+        CalendarEnabled = settings.Calendar.Enabled;
+        CalendarShowOnBlackout = settings.Calendar.ShowOnBlackoutScreen;
+        CalendarIcsUrl = settings.Calendar.IcsUrl;
+        CalendarRefreshMinutes = settings.Calendar.RefreshMinutes;
+        WebPanelEnabled = settings.WebPanel.Enabled;
+        WebPanelPort = settings.WebPanel.Port;
+        WebPanelAccessToken = settings.WebPanel.AccessToken;
     }
 
     private void ApplyWallpaperStatus(WallpaperSnapshot snapshot)

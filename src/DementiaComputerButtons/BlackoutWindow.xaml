@@ -5,7 +5,15 @@
         ShowActivated="True" Topmost="True" Background="Black" Cursor="None"
         Focusable="True">
     <Grid Background="Black">
-        <StackPanel x:Name="ClockPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <StackPanel x:Name="CalendarPanel" Grid.Column="0" Width="570" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="CalendarMonthText" FontSize="42" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,18"/>
+            <UniformGrid x:Name="CalendarDays" Rows="7" Columns="7"/>
+            <TextBlock Text="TODAY" FontSize="23" FontWeight="Bold" Margin="0,28,0,8"/>
+            <StackPanel x:Name="CalendarEvents"/>
+            <TextBlock x:Name="CalendarStatusText" FontSize="18" Margin="0,12,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel x:Name="ClockPanel" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
             <StackPanel x:Name="DigitalClockPanel" HorizontalAlignment="Center">
                 <TextBlock x:Name="ClockText" Foreground="#B8B8B8" FontSize="168" FontWeight="Light"
                            FontFamily="Segoe UI" HorizontalAlignment="Center"/>

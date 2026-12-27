@@ -99,6 +99,9 @@ public partial class App : WpfApplication
         };
         await arduino.StartAsync();
         _host.Services.GetRequiredService<CallEventBridge>().Start();
+        _host.Services.GetRequiredService<ZoomIncomingCallMonitor>().Start();
+        _host.Services.GetRequiredService<IResidentCalendarService>().Start();
+        await _host.Services.GetRequiredService<ITouchPanelWebService>().StartAsync();
         try
         {
             var microSipInstalled = _host.Services.GetRequiredService<IApplicationManagerService>().Scan()
@@ -209,7 +212,9 @@ public partial class App : WpfApplication
         services.AddSingleton<IAudioRoutingService, WindowsAudioRoutingService>();
         services.AddSingleton<IVlcService, VlcService>();
         services.AddSingleton<IBrowserService, BrowserService>();
+        services.AddSingleton<IZoomCallControl, ZoomCallControl>();
         services.AddSingleton<ICallService, CallService>();
+        services.AddSingleton<ZoomIncomingCallMonitor>();
         services.AddSingleton<IWindowsShellService, WindowsShellService>();
         services.AddSingleton<IApplianceModeService, WindowsApplianceModeService>();
         services.AddSingleton<IStartupService, WindowsStartupService>();
@@ -221,6 +226,8 @@ public partial class App : WpfApplication
         services.AddSingleton<IDisplayScheduleService>(provider => provider.GetRequiredService<DisplayScheduleService>());
         services.AddSingleton<IIRService, IRService>();
         services.AddSingleton<IWallpaperService, WindowsWallpaperService>();
+        services.AddSingleton<IResidentCalendarService, ResidentCalendarService>();
+        services.AddSingleton<ITouchPanelWebService, TouchPanelWebService>();
         services.AddSingleton<PanelLightingService>();
         services.AddSingleton<IUserPromptService, UserPromptService>();
         services.AddSingleton<DiagnosticsViewModel>();
@@ -245,8 +252,11 @@ public partial class App : WpfApplication
             await _host.Services.GetRequiredService<IVlcService>().StopAsync();
             await _host.Services.GetRequiredService<ICallService>().EndCallAsync();
             await _host.Services.GetRequiredService<CallEventBridge>().DisposeAsync();
+            await _host.Services.GetRequiredService<ZoomIncomingCallMonitor>().DisposeAsync();
             await _host.Services.GetRequiredService<IArduinoService>().StopAsync();
             await _host.Services.GetRequiredService<IWallpaperService>().DisposeAsync();
+            await _host.Services.GetRequiredService<IResidentCalendarService>().DisposeAsync();
+            await _host.Services.GetRequiredService<ITouchPanelWebService>().DisposeAsync();
             await _host.StopAsync(TimeSpan.FromSeconds(2));
             _host.Dispose();
         }

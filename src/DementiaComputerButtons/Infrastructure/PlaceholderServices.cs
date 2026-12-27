@@ -135,7 +135,7 @@ public sealed class BrowserService(IConfigurationService configuration, ILogging
 
 }
 
-public sealed class CallService(IConfigurationService configuration, ILoggingService logging) : ICallService
+public sealed class CallService(IConfigurationService configuration, IZoomCallControl zoomCalls, ILoggingService logging) : ICallService
 {
     private string? _activeMicroSipPath;
     public CallSnapshot Current { get; private set; } = new(CallStatus.Idle);
@@ -151,7 +151,10 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
     }
     public event EventHandler<CallSnapshot>? StatusChanged;
 
-    public Task StartCallAsync(string contactKey, CancellationToken cancellationToken = default)
+    public Task StartCallAsync(string contactKey, CancellationToken cancellationToken = default) =>
+        StartCallAsync(contactKey, null, cancellationToken);
+
+    public Task StartCallAsync(string contactKey, string? methodOverride, CancellationToken cancellationToken = default)
     {
         if (IsCallingBlocked)
             throw new InvalidOperationException("Calling is unavailable during the configured quiet hours.");
@@ -161,13 +164,16 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
             "YVONNE" => configuration.Current.Calls.Yvonne,
             _ => throw new InvalidOperationException($"Unknown call contact: {contactKey}")
         };
-        var method = contact.Method.Trim();
+        var method = (methodOverride ?? contact.Method).Trim();
         if (method.Equals("None", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(method))
             throw new InvalidOperationException($"No call method is configured for {contactKey}.");
         if (!method.Equals("SIP", StringComparison.OrdinalIgnoreCase) && !method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Unsupported call method '{contact.Method}'.");
 
-        var targetText = contact.Target.Trim();
+        var targetText = methodOverride?.Equals("Zoom", StringComparison.OrdinalIgnoreCase) == true
+            ? (!string.IsNullOrWhiteSpace(contact.ZoomTarget) ? contact.ZoomTarget.Trim() :
+                contact.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase) ? contact.Target.Trim() : string.Empty)
+            : contact.Target.Trim();
         if (string.IsNullOrWhiteSpace(targetText) || targetText.Length > 256 || targetText.Any(char.IsControl))
             throw new InvalidOperationException($"The configured call target for {contactKey} is invalid.");
         Uri? target = null;
@@ -196,25 +202,50 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
             _activeMicroSipPath = null;
         }
         logging.Information("call_started", $"contact={contactKey}; method={method}");
-        Publish(new(CallStatus.Calling, DisplayName(contact, contactKey), contact.Target, contact.PhotoPath,
+        Publish(new(CallStatus.Calling, DisplayName(contact, contactKey), targetText, contact.PhotoPath,
             method, DateTimeOffset.UtcNow));
         return Task.CompletedTask;
     }
 
-    public Task AnswerIncomingAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> TryAnswerIncomingZoomAsync(CancellationToken cancellationToken = default)
+    {
+        var incoming = zoomCalls.FindIncomingCall();
+        if (!await zoomCalls.AnswerIncomingAsync(cancellationToken).ConfigureAwait(false)) return false;
+        Publish(new(CallStatus.Connected, incoming?.DisplayName ?? "Zoom caller", Method: "Zoom",
+            StartedAtUtc: DateTimeOffset.UtcNow, ConnectedAtUtc: DateTimeOffset.UtcNow));
+        logging.Information("zoom_incoming_answered", incoming?.DisplayName ?? "Zoom caller");
+        return true;
+    }
+
+    public async Task AnswerIncomingAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!await zoomCalls.AnswerIncomingAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("The incoming Zoom call could not be answered.");
+            Publish(Current with { Status = CallStatus.Connected, ConnectedAtUtc = DateTimeOffset.UtcNow });
+            logging.Information("zoom_incoming_answered", Current.DisplayName);
+            return;
+        }
         var microSip = FindMicroSip() ?? throw new InvalidOperationException("MicroSIP is not installed.");
         RunMicroSipCommand(microSip, "/answer");
         _activeMicroSipPath = microSip;
         Publish(Current with { Status = CallStatus.Connecting });
         logging.Information("incoming_call_answered", Current.CallerId);
-        return Task.CompletedTask;
     }
 
     public async Task RejectIncomingAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!await zoomCalls.RejectIncomingAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("The incoming Zoom call could not be declined.");
+            Publish(Current with { Status = CallStatus.Ended });
+            logging.Information("zoom_incoming_rejected", Current.DisplayName);
+            return;
+        }
         var microSip = FindMicroSip() ?? throw new InvalidOperationException("MicroSIP is not installed.");
         RunMicroSipCommand(microSip, "/hangupincoming");
         await Task.Delay(300, cancellationToken).ConfigureAwait(false);
@@ -226,7 +257,13 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
     public async Task EndCallAsync(CancellationToken cancellationToken = default)
     {
         if (!IsActive) return;
-        if (_activeMicroSipPath is { } microSip && File.Exists(microSip))
+        if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
+        {
+            if (await zoomCalls.EndActiveAsync(cancellationToken).ConfigureAwait(false))
+                logging.Information("zoom_call_ended", "Zoom call end requested through its accessible controls.");
+            else logging.Warning("zoom_call_end_unavailable", "Zoom did not expose an active Leave or End control.");
+        }
+        else if (_activeMicroSipPath is { } microSip && File.Exists(microSip))
         {
             RunMicroSipCommand(microSip, "/hangupall");
             await Task.Delay(300, cancellationToken).ConfigureAwait(false);
@@ -246,11 +283,14 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
         if (IsCallingBlocked)
         {
             Current = new(CallStatus.Idle);
-            if (eventName.Equals("INCOMING", StringComparison.OrdinalIgnoreCase))
+            if (eventName.Equals("INCOMING", StringComparison.OrdinalIgnoreCase) ||
+                eventName.Equals("ZOOM_INCOMING", StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {
-                    if (FindMicroSip() is { } microSip)
+                    if (eventName.Equals("ZOOM_INCOMING", StringComparison.OrdinalIgnoreCase))
+                        _ = zoomCalls.RejectIncomingAsync();
+                    else if (FindMicroSip() is { } microSip)
                         RunMicroSipCommand(microSip, "/hangupincoming");
                     _ = MinimizeMicroSipAfterDelayAsync();
                     logging.Information("call_blocked_quiet_hours", $"Incoming call declined; caller={callerId}");
@@ -275,6 +315,9 @@ public sealed class CallService(IConfigurationService configuration, ILoggingSer
                 ConnectedAtUtc = Current.ConnectedAtUtc ?? DateTimeOffset.UtcNow },
             "ENDED" => Current with { Status = CallStatus.Ended, DisplayName = DisplayName(contact, Current.DisplayName),
                 CallerId = ValueOr(callerId, Current.CallerId), PhotoPath = contact?.PhotoPath ?? Current.PhotoPath },
+            "ZOOM_INCOMING" => new CallSnapshot(CallStatus.Incoming, ValueOr(callerId, "Zoom caller"), callerId,
+                contact?.PhotoPath ?? string.Empty, "Zoom", DateTimeOffset.UtcNow),
+            "ZOOM_ENDED" => Current with { Status = CallStatus.Ended },
             _ => Current
         };
         if (snapshot.Status == CallStatus.Ended) _activeMicroSipPath = null;

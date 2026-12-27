@@ -57,6 +57,15 @@ render endpoint plus default capture endpoint. `ICallService` receives MicroSIP
 events over a local named pipe from per-user callback scripts. Incoming calls
 preempt managed browser/VLC media, open a large photo/name status screen, and
 put panel lighting into a nonblocking flash state.
+Each contact has a normal call method/target and an independent Zoom target.
+The contact buttons defer their normal action until release; a firmware `LONG`
+event suppresses that pending action and launches the corresponding Zoom target.
+`IZoomCallControl` inspects only top-level windows owned by Zoom and requires an
+enabled accessible Accept/Answer/Join control and an enabled Decline/Reject
+control in the same window before classifying it as incoming. It invokes those
+accessibility controls rather than relying on display coordinates. A background
+monitor publishes the incoming state so existing call-screen, media-preemption
+and flashing-light behaviour is shared by SIP and Zoom.
 An optional local-time quiet-hours range is checked for both outgoing actions
 and incoming callbacks. Blocked incoming calls are declined before call state
 or panel-light state is published. Stop/Home uses `IWindowsShellService` to send
@@ -119,6 +128,22 @@ specific COM port before stopping serial discovery. It verifies the bundled HEX
 hash, uses trusted Arduino CLI tooling to upload as an Uno, restarts discovery,
 and accepts success only when the controller reconnects with the bundled
 firmware version.
+
+`ResidentCalendarService` consumes a read-only HTTPS iCalendar feed and keeps a
+last-good local cache. `GoogleCalendarIcsParser` expands recurring events within
+a bounded two-month display window and maps timed and all-day occurrences into
+platform-neutral records. The blackout window renders a Monday-first month,
+circles today, marks event days and shows today's agenda. Feed URLs are never
+written to logs.
+
+`TouchPanelWebService` is disabled by default and uses Kestrel only when enabled.
+It serves an ES5/XMLHttpRequest panel derived from the physical 3 x 3 layout.
+The only action route accepts an allow-listed panel button and DOWN, UP or LONG
+gesture, then delegates to `IButtonActionService`. All API routes require a
+random 192-bit bearer token and compare its hash in constant time. The token is
+placed after the URL fragment marker so the initial page request does not reveal
+it. The listener is intended only for a trusted LAN or private VPN; it is not a
+public internet service.
 
 ## Configuration and personal data
 

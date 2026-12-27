@@ -101,6 +101,8 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
             ? new(StringComparer.OrdinalIgnoreCase)
             : new(configuration.LongPressButtonMappings, StringComparer.OrdinalIgnoreCase);
         configuration.LongPressButtonMappings.TryAdd("PANEL_7", "BLACKOUT");
+        configuration.LongPressButtonMappings.TryAdd("PANEL_3", "CALL_ADRIAN_ZOOM");
+        configuration.LongPressButtonMappings.TryAdd("PANEL_4", "CALL_YVONNE_ZOOM");
         configuration.Content ??= new ContentConfiguration();
         configuration.Calls ??= new CallsConfiguration();
         configuration.Calls.QuietHours ??= new CallQuietHoursConfiguration();
@@ -110,6 +112,8 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         configuration.Lighting ??= new LightingConfiguration();
         configuration.DisplaySchedule ??= new DisplayScheduleConfiguration();
         configuration.Wallpaper ??= new WallpaperConfiguration();
+        configuration.Calendar ??= new CalendarConfiguration();
+        configuration.WebPanel ??= new WebPanelConfiguration();
         configuration.Startup ??= new StartupConfiguration();
         configuration.ApplianceMode ??= new ApplianceModeConfiguration();
         configuration.Updates ??= new UpdateConfiguration();
@@ -143,6 +147,8 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         }
         if (string.IsNullOrWhiteSpace(configuration.Calls.Adrian.DisplayName)) configuration.Calls.Adrian.DisplayName = "Contact 1";
         if (string.IsNullOrWhiteSpace(configuration.Calls.Yvonne.DisplayName)) configuration.Calls.Yvonne.DisplayName = "Contact 2";
+        configuration.Calls.Adrian.ZoomTarget ??= string.Empty;
+        configuration.Calls.Yvonne.ZoomTarget ??= string.Empty;
         if (!TimeOnly.TryParseExact(configuration.Calls.QuietHours.From, "HH:mm", out _))
         {
             _warnings.Add("Call quiet-hours start is invalid; using 22:00.");
@@ -191,6 +197,27 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
             _warnings.Add("Wallpaper rotation must be 1..1440 minutes; using 15.");
             configuration.Wallpaper.RotationMinutes = 15;
         }
+        configuration.Calendar.IcsUrl ??= string.Empty;
+        if (configuration.Calendar.RefreshMinutes is < 5 or > 1440)
+        {
+            _warnings.Add("Calendar refresh must be 5..1440 minutes; using 15.");
+            configuration.Calendar.RefreshMinutes = 15;
+        }
+        if (configuration.Calendar.Enabled &&
+            (!Uri.TryCreate(configuration.Calendar.IcsUrl, UriKind.Absolute, out var calendarUri) ||
+             calendarUri.Scheme != Uri.UriSchemeHttps))
+        {
+            _warnings.Add("Google Calendar requires an HTTPS iCal address; calendar display was disabled.");
+            configuration.Calendar.Enabled = false;
+        }
+        if (configuration.WebPanel.Port is < 1024 or > 65535)
+        {
+            _warnings.Add("Touch panel port must be 1024..65535; using 8765.");
+            configuration.WebPanel.Port = 8765;
+        }
+        configuration.WebPanel.AccessToken ??= string.Empty;
+        if (configuration.WebPanel.AccessToken.Length < 32)
+            configuration.WebPanel.AccessToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         configuration.ResidentPlatform.ServiceUrl ??= string.Empty;
         configuration.ResidentPlatform.ResidentId ??= string.Empty;
         configuration.ResidentPlatform.DeviceId ??= string.Empty;

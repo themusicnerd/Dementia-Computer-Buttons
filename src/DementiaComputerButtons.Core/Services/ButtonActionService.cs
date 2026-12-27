@@ -63,6 +63,16 @@ public sealed class ButtonActionService(
             }
             return;
         }
+        if (isDown && IsConfiguredCallButton(buttonEvent.Button) &&
+            await calls.TryAnswerIncomingZoomAsync(cancellationToken).ConfigureAwait(false))
+        {
+            lock (_consumedCallButtons) _consumedCallButtons.Add(buttonEvent.Button);
+            logging.Information("activity_action", "Action: answer incoming Zoom call");
+            await RecordUsageAsync("call", "call.answer", "resident-console", "requested",
+                new Dictionary<string, string> { ["method"] = "Zoom" }, cancellationToken).ConfigureAwait(false);
+            osd.ShowMessage("ANSWERING ZOOM CALL");
+            return;
+        }
 
         if (isLong)
         {
@@ -156,10 +166,16 @@ public sealed class ButtonActionService(
                 }, buttonEvent.Button).ConfigureAwait(false);
                 break;
             case "CALL_ADRIAN":
-                await StartCallAsync("ADRIAN", DadConsoleState.CallingAdrian, buttonEvent.Button, cancellationToken).ConfigureAwait(false);
+                await StartCallAsync("ADRIAN", DadConsoleState.CallingAdrian, buttonEvent.Button, null, cancellationToken).ConfigureAwait(false);
                 break;
             case "CALL_YVONNE":
-                await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, cancellationToken).ConfigureAwait(false);
+                await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, null, cancellationToken).ConfigureAwait(false);
+                break;
+            case "CALL_ADRIAN_ZOOM":
+                await StartCallAsync("ADRIAN", DadConsoleState.CallingAdrian, buttonEvent.Button, "Zoom", cancellationToken).ConfigureAwait(false);
+                break;
+            case "CALL_YVONNE_ZOOM":
+                await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, "Zoom", cancellationToken).ConfigureAwait(false);
                 break;
             case "SPEAKERS_TOGGLE":
                 if (!audioRouting.IsAvailable)
@@ -189,7 +205,8 @@ public sealed class ButtonActionService(
         }
     }
 
-    private async Task StartCallAsync(string contact, DadConsoleState target, string button, CancellationToken cancellationToken)
+    private async Task StartCallAsync(string contact, DadConsoleState target, string button, string? methodOverride,
+        CancellationToken cancellationToken)
     {
         var settings = contact == "ADRIAN" ? configuration.Current.Calls.Adrian : configuration.Current.Calls.Yvonne;
         if (calls.IsCallingBlocked)
@@ -199,12 +216,13 @@ public sealed class ButtonActionService(
             logging.Information("activity_call", $"Call to {DisplayName(settings.DisplayName, contact)} blocked during quiet hours");
             return;
         }
-        osd.ShowMessage($"CALLING {DisplayName(settings.DisplayName, contact)}", $"ON {DisplayName(settings.Method, "UNCONFIGURED")}");
+        var method = DisplayName(methodOverride ?? settings.Method, "UNCONFIGURED");
+        osd.ShowMessage($"CALLING {DisplayName(settings.DisplayName, contact)}", $"ON {method}");
         await RunModeAsync(target, async () =>
         {
             await browser.CloseManagedContentAsync(cancellationToken).ConfigureAwait(false);
             await vlc.StopAsync(cancellationToken).ConfigureAwait(false);
-            await calls.StartCallAsync(contact, cancellationToken).ConfigureAwait(false);
+            await calls.StartCallAsync(contact, methodOverride, cancellationToken).ConfigureAwait(false);
         }, button).ConfigureAwait(false);
     }
 
@@ -260,6 +278,8 @@ public sealed class ButtonActionService(
         "PLAY_VIDEO" => $"Action: play {DisplayName(configuration.Current.Content.VideoDisplayName, "video")} ({configuration.Current.Content.VideoPath})",
         "CALL_ADRIAN" => $"Action: call {DisplayName(configuration.Current.Calls.Adrian.DisplayName, "contact 1")} on {DisplayName(configuration.Current.Calls.Adrian.Method, "unconfigured")}",
         "CALL_YVONNE" => $"Action: call {DisplayName(configuration.Current.Calls.Yvonne.DisplayName, "contact 2")} on {DisplayName(configuration.Current.Calls.Yvonne.Method, "unconfigured")}",
+        "CALL_ADRIAN_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Adrian.DisplayName, "contact 1")} on Zoom",
+        "CALL_YVONNE_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Yvonne.DisplayName, "contact 2")} on Zoom",
         "SPEAKERS_TOGGLE" => audioRouting.SpeakersMuted ? "Action: switch to speakers" : "Action: switch to headphones",
         "BLACKOUT" => "Action: black out display",
         _ => $"Action: {action}"
@@ -305,9 +325,14 @@ public sealed class ButtonActionService(
         "WATCH_TV" => "media.youtube.open",
         "OPEN_SPOTIFY" => "media.spotify.open",
         "PLAY_VIDEO" => "media.orientation-video.play",
-        "CALL_ADRIAN" or "CALL_YVONNE" => "call.start",
+        "CALL_ADRIAN" or "CALL_YVONNE" or "CALL_ADRIAN_ZOOM" or "CALL_YVONNE_ZOOM" => "call.start",
         "SPEAKERS_TOGGLE" => "audio.route-toggle",
         "BLACKOUT" => "display.blackout",
         _ => "custom." + action.Trim().ToLowerInvariant().Replace('_', '-')
     };
+
+    private bool IsConfiguredCallButton(string button) =>
+        configuration.Current.ButtonMappings.TryGetValue(button, out var action) &&
+        action is not null && (action.Equals("CALL_ADRIAN", StringComparison.OrdinalIgnoreCase) ||
+                               action.Equals("CALL_YVONNE", StringComparison.OrdinalIgnoreCase));
 }

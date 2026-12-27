@@ -107,7 +107,23 @@ internal sealed class TestCalls : ICallService
     public int EndCount { get; private set; }
     public int AnswerCount { get; private set; }
     public int RejectCount { get; private set; }
+    public bool ZoomIncoming { get; set; }
+    public string? MethodOverride { get; private set; }
     public Task StartCallAsync(string contactKey, CancellationToken cancellationToken = default) { Contact = contactKey; Current = new(CallStatus.Calling, contactKey); return Task.CompletedTask; }
+    public Task StartCallAsync(string contactKey, string? methodOverride, CancellationToken cancellationToken = default)
+    {
+        MethodOverride = methodOverride;
+        return StartCallAsync(contactKey, cancellationToken);
+    }
+    public Task<bool> TryAnswerIncomingZoomAsync(CancellationToken cancellationToken = default)
+    {
+        if (!ZoomIncoming) return Task.FromResult(false);
+        ZoomIncoming = false;
+        AnswerCount++;
+        Current = new(CallStatus.Connected, "Zoom caller", Method: "Zoom", ConnectedAtUtc: DateTimeOffset.UtcNow);
+        StatusChanged?.Invoke(this, Current);
+        return Task.FromResult(true);
+    }
     public Task AnswerIncomingAsync(CancellationToken cancellationToken = default) { AnswerCount++; Current = Current with { Status = CallStatus.Connected }; StatusChanged?.Invoke(this, Current); return Task.CompletedTask; }
     public Task RejectIncomingAsync(CancellationToken cancellationToken = default) { RejectCount++; Current = Current with { Status = CallStatus.Ended }; StatusChanged?.Invoke(this, Current); return Task.CompletedTask; }
     public Task EndCallAsync(CancellationToken cancellationToken = default) { if (!IsActive) return Task.CompletedTask; EndCount++; Current = Current with { Status = CallStatus.Ended }; return Task.CompletedTask; }

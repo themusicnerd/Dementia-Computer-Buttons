@@ -331,3 +331,45 @@ The Release build completed with zero warnings and all 85 automated tests
 passed. Version 0.1.15 was installed on this computer and launched responsively
 without an Application event-log error. The 59,322,368-byte MSI has SHA-256
 `FBB8D0D53C44D5A09BF8DB2A9579B73218BA324C80ECB43C897EFE9EF679F2A5`.
+
+## 2026-12-28 Zoom long press and incoming call controls
+
+Version 0.1.16 gives each configured person a separate Zoom target. A short
+person-button press retains the selected normal call method, while a long press
+suppresses that pending action and opens the person's Zoom link. Routing tests
+cover both people, release-versus-hold behaviour, suppression of the short call,
+and pickup of a detected incoming Zoom invitation.
+
+Incoming detection uses Windows UI Automation only within windows owned by the
+Zoom process. It requires both accessible accept and decline controls before it
+publishes an incoming call, avoiding coordinate-based automation and false
+matches from an ordinary idle Zoom window. Either person button invokes the
+accept control and Stop invokes decline through the existing call-state path.
+
+The installed Zoom Workplace client on this computer was identified as version
+7.2.5.51704. Its ordinary signed-in window did not expose an incoming invitation,
+so a real inbound Zoom invitation still needs an end-to-end human test before
+that hardware path can be recorded as verified.
+
+The same revision adds the Google Calendar blackout view and authenticated local
+touch panel. Parser tests cover timed, all-day and recurring Google-style iCal
+events plus malformed input. Configuration tests cover calendar validation,
+refresh settings, touch-panel port persistence and automatic strong-token
+generation. The running panel returned HTTP 401 without a token, HTTP 200 with
+the correct token, HTTP 400 for an authenticated but invalid button, contained
+all eight physical button mappings, used XMLHttpRequest for older panel browsers,
+and did not embed its access token in the served HTML. The diagnostics window's
+Calendar and Touchscreen sections were visually inspected on this computer.
+
+A real Google Calendar has not yet been connected because its private iCal URL
+has not been supplied. The calendar display therefore has parser coverage but
+not a live-account result. The complete Debug and Release suites passed all 94
+tests with zero build warnings.
+
+Version 0.1.16 was installed on this computer and remained responsive. The
+installed authenticated panel returned the expected six live light-state keys,
+the configured contact labels and the 2000 ms hold threshold. An idle signed-in
+Zoom window produced no false incoming-call event. No new .NET Runtime or
+Application Error event was recorded after the installed build started. The
+68,734,976-byte MSI has SHA-256
+`57C16E3FE0A4EE50329D9AAB13BA29F85F7E8CF926439E100853E5595843EF85`.

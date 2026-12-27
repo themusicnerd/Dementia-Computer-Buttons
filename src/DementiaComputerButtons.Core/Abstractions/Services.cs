@@ -80,11 +80,38 @@ public interface ICallService
     bool IsCallingBlocked { get; }
     event EventHandler<CallSnapshot>? StatusChanged;
     Task StartCallAsync(string contactKey, CancellationToken cancellationToken = default);
+    Task StartCallAsync(string contactKey, string? methodOverride, CancellationToken cancellationToken = default);
+    Task<bool> TryAnswerIncomingZoomAsync(CancellationToken cancellationToken = default);
     Task AnswerIncomingAsync(CancellationToken cancellationToken = default);
     Task RejectIncomingAsync(CancellationToken cancellationToken = default);
     Task EndCallAsync(CancellationToken cancellationToken = default);
     string ConfigureMicroSipIntegration(string applicationPath);
     void HandleExternalEvent(string eventName, string callerId);
+}
+
+public interface IZoomCallControl
+{
+    bool IsInstalled { get; }
+    ZoomIncomingCall? FindIncomingCall();
+    Task<bool> AnswerIncomingAsync(CancellationToken cancellationToken = default);
+    Task<bool> RejectIncomingAsync(CancellationToken cancellationToken = default);
+    Task<bool> EndActiveAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IResidentCalendarService : IAsyncDisposable
+{
+    ResidentCalendarSnapshot Current { get; }
+    event EventHandler<ResidentCalendarSnapshot>? Changed;
+    void Start();
+    Task RefreshAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ITouchPanelWebService : IAsyncDisposable
+{
+    bool IsRunning { get; }
+    string PanelUrl { get; }
+    Task StartAsync(CancellationToken cancellationToken = default);
+    Task RestartAsync(CancellationToken cancellationToken = default);
 }
 public interface IWindowsShellService
 {

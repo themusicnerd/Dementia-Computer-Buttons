@@ -86,6 +86,8 @@ public sealed class DisplayScheduleService(
                 configuration.Current.DisplaySchedule.ClockColor,
                 configuration.Current.DisplaySchedule.ClockBrightnessPercent,
                 configuration.Current.DisplaySchedule.WakePromptText);
+            blackout.ConfigureCalendar(configuration.Current.Calendar.Enabled &&
+                configuration.Current.Calendar.ShowOnBlackoutScreen);
             if (!blackout.IsVisible) blackout.Show();
             blackout.Topmost = true;
             blackout.Activate();
