@@ -60,9 +60,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.21 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.22 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.21 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.22 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
@@ -629,9 +629,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
             .OrderBy(item => item.StartsAt).Take(3).ToArray();
         foreach (var item in todayEvents)
         {
-            var time = item.IsAllDay ? "ALL DAY" : item.StartsAt.LocalDateTime.ToString("h:mm tt", CultureInfo.CurrentCulture);
+            var time = item.IsAllDay ? string.Empty : item.StartsAt.LocalDateTime.ToString("h:mm tt", CultureInfo.CurrentCulture) + "  ";
             var title = ShortCalendarTitle(item.Title, 29);
-            DrawCalendarText(drawing, $"{time}  {title}", regular, 19,
+            DrawCalendarText(drawing, $"{time}{title}", regular, 19,
                 new Point(width - right, y), TextAlignment.Right, 1);
             y += 27;
         }
@@ -654,7 +654,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
         foreach (var item in upcoming)
         {
             var localStart = item.StartsAt.LocalDateTime;
-            var when = item.IsAllDay ? localStart.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  ALL DAY"
+            var when = item.IsAllDay ? localStart.ToString("ddd d MMM", CultureInfo.CurrentCulture)
                 : localStart.ToString("ddd d MMM  h:mm tt", CultureInfo.CurrentCulture);
             DrawCalendarText(drawing, $"{when}  {ShortCalendarTitle(item.Title, 22)}", regular, 18,
                 new Point(width - right, y), TextAlignment.Right, 1);

@@ -29,10 +29,26 @@ public static class GoogleCalendarIcsParser
     private static ResidentCalendarEvent? ToResidentEvent(CalendarEvent? source, Period period)
     {
         if (source is null || period.StartTime is null) return null;
+        if (source.IsAllDay)
+        {
+            var startDate = DateTime.SpecifyKind(period.StartTime.Value.Date, DateTimeKind.Local);
+            var days = source.DtStart is not null && source.DtEnd is not null
+                ? Math.Max(1, (source.DtEnd.Value.Date - source.DtStart.Value.Date).Days)
+                : 1;
+            var endDate = startDate.AddDays(days);
+            return new(string.IsNullOrWhiteSpace(source.Summary) ? "Calendar event" : source.Summary.Trim(),
+                new DateTimeOffset(startDate), new DateTimeOffset(endDate), true,
+                source.Location?.Trim() ?? string.Empty);
+        }
         var startTime = ToLocal(period.StartTime);
-        var endTime = period.EndTime is null ? startTime : ToLocal(period.EndTime);
+        var duration = TimeSpan.Zero;
+        var sourceStart = source.DtStart?.Value;
+        var sourceEnd = source.DtEnd?.Value;
+        if (sourceStart is DateTime originalStart && sourceEnd is DateTime originalEnd)
+            duration = originalEnd - originalStart;
+        var endTime = duration > TimeSpan.Zero ? startTime.Add(duration) : startTime;
         return new(string.IsNullOrWhiteSpace(source.Summary) ? "Calendar event" : source.Summary.Trim(),
-            new DateTimeOffset(startTime), new DateTimeOffset(endTime), source.IsAllDay,
+            new DateTimeOffset(startTime), new DateTimeOffset(endTime), false,
             source.Location?.Trim() ?? string.Empty);
     }
 

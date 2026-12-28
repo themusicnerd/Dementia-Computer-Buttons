@@ -472,3 +472,19 @@ configured contact names were visible, and the centre status tile was clear.
 The final Release build completed with zero warnings and all 94 automated tests
 passed. The 68,804,608-byte version 0.1.21 MSI has SHA-256
 `6C39B6A6527178E33F24A5AED26FD2E42F2FAA5293A3DC1A5553045F02D2986D`.
+
+## 2026-12-28 all-day calendar correction
+
+Version 0.1.22 preserves Google Calendar `VALUE=DATE` start and exclusive end
+dates without applying a timezone conversion. A regression test reproduces the
+live all-day event and verifies its exact 28 to 29 December date range. Timed
+event duration is also reconstructed from the original start and end values.
+
+The real calendar feed and wallpaper were refreshed. Today's previously missing
+event appeared under TODAY, and tomorrow's 10:30 AM appointment appeared under
+NEXT 7 DAYS. All-day events are displayed using only their title, without an
+ALL DAY prefix; future all-day events use their date and title.
+
+The final Release build completed with zero warnings and all 95 automated tests
+passed. The 68,767,744-byte version 0.1.22 MSI has SHA-256
+`3DDDE9837411D6A42E4F199E83DE9608CDC31F294778BF83C5C842BF41B2B4F1`.
