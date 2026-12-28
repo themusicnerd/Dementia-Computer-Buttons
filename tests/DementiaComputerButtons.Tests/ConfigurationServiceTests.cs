@@ -266,6 +266,9 @@ public sealed class ConfigurationServiceTests
             service.Current.Calendar.RefreshMinutes = 10;
             service.Current.WebPanel.Enabled = true;
             service.Current.WebPanel.Port = 9876;
+            service.Current.WebPanel.ButtonLabels["PANEL_5"] = "Family YouTube";
+            service.Current.WebPanel.SwitchToHeadphonesLabel = "Use headphones";
+            service.Current.WebPanel.SwitchToSpeakersLabel = "Use speakers";
             await service.SaveAsync();
 
             var reloaded = new ConfigurationService(path, new TestLog());
@@ -276,6 +279,9 @@ public sealed class ConfigurationServiceTests
             Assert.Equal(10, reloaded.Current.Calendar.RefreshMinutes);
             Assert.True(reloaded.Current.WebPanel.Enabled);
             Assert.Equal(9876, reloaded.Current.WebPanel.Port);
+            Assert.Equal("Family YouTube", reloaded.Current.WebPanel.ButtonLabels["PANEL_5"]);
+            Assert.Equal("Use headphones", reloaded.Current.WebPanel.SwitchToHeadphonesLabel);
+            Assert.Equal("Use speakers", reloaded.Current.WebPanel.SwitchToSpeakersLabel);
             Assert.True(reloaded.Current.WebPanel.AccessToken.Length >= 32);
         }
         finally { File.Delete(path); }

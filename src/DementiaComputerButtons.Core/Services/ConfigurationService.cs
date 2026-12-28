@@ -218,6 +218,27 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         configuration.WebPanel.AccessToken ??= string.Empty;
         if (configuration.WebPanel.AccessToken.Length < 32)
             configuration.WebPanel.AccessToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        configuration.WebPanel.SwitchToHeadphonesLabel = NormalizePanelLabel(
+            configuration.WebPanel.SwitchToHeadphonesLabel, "Headphones");
+        configuration.WebPanel.SwitchToSpeakersLabel = NormalizePanelLabel(
+            configuration.WebPanel.SwitchToSpeakersLabel, "Speakers");
+        configuration.WebPanel.ButtonLabels = configuration.WebPanel.ButtonLabels is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(configuration.WebPanel.ButtonLabels, StringComparer.OrdinalIgnoreCase);
+        var defaultPanelLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PANEL_1"] = "Volume Down", ["PANEL_2"] = "Volume Up",
+            ["PANEL_3"] = configuration.Calls.Adrian.DisplayName,
+            ["PANEL_4"] = configuration.Calls.Yvonne.DisplayName,
+            ["PANEL_5"] = "YouTube", ["PANEL_6"] = "Video",
+            ["PANEL_7"] = "Stop", ["PANEL_8"] = "Headphones"
+        };
+        foreach (var pair in defaultPanelLabels)
+        {
+            if (!configuration.WebPanel.ButtonLabels.TryGetValue(pair.Key, out var label) || string.IsNullOrWhiteSpace(label))
+                configuration.WebPanel.ButtonLabels[pair.Key] = pair.Value;
+            else configuration.WebPanel.ButtonLabels[pair.Key] = label.Trim()[..Math.Min(label.Trim().Length, 40)];
+        }
         configuration.ResidentPlatform.ServiceUrl ??= string.Empty;
         configuration.ResidentPlatform.ResidentId ??= string.Empty;
         configuration.ResidentPlatform.DeviceId ??= string.Empty;
@@ -280,5 +301,11 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
             _warnings.Add("Blackout instruction text was shortened to 80 characters.");
             configuration.DisplaySchedule.WakePromptText = configuration.DisplaySchedule.WakePromptText[..80];
         }
+    }
+
+    private static string NormalizePanelLabel(string? value, string fallback)
+    {
+        var label = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        return label[..Math.Min(label.Length, 40)];
     }
 }

@@ -452,3 +452,23 @@ configuration.
 The final Release build completed with zero warnings and all 94 automated tests
 passed. The 68,796,416-byte version 0.1.20 MSI has SHA-256
 `701120CAF6FAB76A465844057185E1AC2073B3465B3C2F49896FE41E68DC99A0`.
+
+## 2026-12-28 touchscreen labels and audio status
+
+Version 0.1.21 removes the visible Dementia Computer Buttons heading from the
+touch panel and uses the full height for the 3 x 3 control grid. All eight
+button labels are configurable, with YouTube replacing TV as the default label.
+The middle tile shows the active audio route, selected device name, mute state,
+volume percentage and bar.
+
+The authenticated live panel was tested with the real Windows audio devices.
+With Speakers active at 48 percent, the middle tile showed Speakers, the Poly
+Studio P15 device name and 48 percent, while the switch button said Headphones.
+After a remote button press the tile changed to Headphones and the button to
+Speakers. A second press restored Speakers. The panel was then visually
+inspected in Chrome at 1920 x 1080; the heading was absent, YouTube and the
+configured contact names were visible, and the centre status tile was clear.
+
+The final Release build completed with zero warnings and all 94 automated tests
+passed. The 68,804,608-byte version 0.1.21 MSI has SHA-256
+`6C39B6A6527178E33F24A5AED26FD2E42F2FAA5293A3DC1A5553045F02D2986D`.

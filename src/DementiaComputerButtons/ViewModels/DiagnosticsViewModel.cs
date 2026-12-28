@@ -137,6 +137,15 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private bool _webPanelEnabled;
     private double _webPanelPort = 8765;
     private string _webPanelAccessToken = string.Empty;
+    private string _webPanelVolumeDownLabel = "Volume Down";
+    private string _webPanelVolumeUpLabel = "Volume Up";
+    private string _webPanelContact1Label = "Adrian";
+    private string _webPanelContact2Label = "Yvonne";
+    private string _webPanelYouTubeLabel = "YouTube";
+    private string _webPanelVideoLabel = "Video";
+    private string _webPanelStopLabel = "Stop";
+    private string _webPanelToHeadphonesLabel = "Headphones";
+    private string _webPanelToSpeakersLabel = "Speakers";
 
     public DiagnosticsViewModel(IArduinoService arduino, IVolumeService volume, ISystemStateService state, IButtonActionService actions,
         IConfigurationService configuration,
@@ -431,6 +440,15 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public bool WebPanelEnabled { get => _webPanelEnabled; set => Set(ref _webPanelEnabled, value); }
     public double WebPanelPort { get => _webPanelPort; set { Set(ref _webPanelPort, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
     public string WebPanelAccessToken { get => _webPanelAccessToken; set { Set(ref _webPanelAccessToken, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
+    public string WebPanelVolumeDownLabel { get => _webPanelVolumeDownLabel; set => Set(ref _webPanelVolumeDownLabel, value); }
+    public string WebPanelVolumeUpLabel { get => _webPanelVolumeUpLabel; set => Set(ref _webPanelVolumeUpLabel, value); }
+    public string WebPanelContact1Label { get => _webPanelContact1Label; set => Set(ref _webPanelContact1Label, value); }
+    public string WebPanelContact2Label { get => _webPanelContact2Label; set => Set(ref _webPanelContact2Label, value); }
+    public string WebPanelYouTubeLabel { get => _webPanelYouTubeLabel; set => Set(ref _webPanelYouTubeLabel, value); }
+    public string WebPanelVideoLabel { get => _webPanelVideoLabel; set => Set(ref _webPanelVideoLabel, value); }
+    public string WebPanelStopLabel { get => _webPanelStopLabel; set => Set(ref _webPanelStopLabel, value); }
+    public string WebPanelToHeadphonesLabel { get => _webPanelToHeadphonesLabel; set => Set(ref _webPanelToHeadphonesLabel, value); }
+    public string WebPanelToSpeakersLabel { get => _webPanelToSpeakersLabel; set => Set(ref _webPanelToSpeakersLabel, value); }
     public string WebPanelUrl => $"http://{Environment.MachineName}:{(int)Math.Round(WebPanelPort)}/#token={WebPanelAccessToken}";
     public bool VolumeDownLightOn => PreviewLight(0);
     public bool VolumeUpLightOn => PreviewLight(1);
@@ -713,6 +731,15 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _configuration.Current.WebPanel.Enabled = WebPanelEnabled;
             _configuration.Current.WebPanel.Port = (int)Math.Clamp(Math.Round(WebPanelPort), 1024, 65535);
             _configuration.Current.WebPanel.AccessToken = WebPanelAccessToken.Trim();
+            SaveWebPanelLabel("PANEL_1", WebPanelVolumeDownLabel, "Volume Down");
+            SaveWebPanelLabel("PANEL_2", WebPanelVolumeUpLabel, "Volume Up");
+            SaveWebPanelLabel("PANEL_3", WebPanelContact1Label, "Contact 1");
+            SaveWebPanelLabel("PANEL_4", WebPanelContact2Label, "Contact 2");
+            SaveWebPanelLabel("PANEL_5", WebPanelYouTubeLabel, "YouTube");
+            SaveWebPanelLabel("PANEL_6", WebPanelVideoLabel, "Video");
+            SaveWebPanelLabel("PANEL_7", WebPanelStopLabel, "Stop");
+            _configuration.Current.WebPanel.SwitchToHeadphonesLabel = CleanPanelLabel(WebPanelToHeadphonesLabel, "Headphones");
+            _configuration.Current.WebPanel.SwitchToSpeakersLabel = CleanPanelLabel(WebPanelToSpeakersLabel, "Speakers");
             _configuration.Current.Startup.StartWithWindows = StartWithWindows;
             _configuration.Current.ApplianceMode.ProtectSession = ProtectSession;
             _configuration.Current.Controller.LongPressMilliseconds = (int)Math.Clamp(Math.Round(LongPressMilliseconds), 500, 10000);
@@ -903,6 +930,30 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         WebPanelEnabled = settings.WebPanel.Enabled;
         WebPanelPort = settings.WebPanel.Port;
         WebPanelAccessToken = settings.WebPanel.AccessToken;
+        WebPanelVolumeDownLabel = PanelLabel(settings, "PANEL_1", "Volume Down");
+        WebPanelVolumeUpLabel = PanelLabel(settings, "PANEL_2", "Volume Up");
+        WebPanelContact1Label = PanelLabel(settings, "PANEL_3", settings.Calls.Adrian.DisplayName);
+        WebPanelContact2Label = PanelLabel(settings, "PANEL_4", settings.Calls.Yvonne.DisplayName);
+        WebPanelYouTubeLabel = PanelLabel(settings, "PANEL_5", "YouTube");
+        WebPanelVideoLabel = PanelLabel(settings, "PANEL_6", "Video");
+        WebPanelStopLabel = PanelLabel(settings, "PANEL_7", "Stop");
+        WebPanelToHeadphonesLabel = settings.WebPanel.SwitchToHeadphonesLabel;
+        WebPanelToSpeakersLabel = settings.WebPanel.SwitchToSpeakersLabel;
+    }
+
+    private static string PanelLabel(AppConfiguration settings, string button, string fallback) =>
+        settings.WebPanel.ButtonLabels.TryGetValue(button, out var label) && !string.IsNullOrWhiteSpace(label)
+            ? label : fallback;
+
+    private void SaveWebPanelLabel(string button, string value, string fallback)
+    {
+        _configuration.Current.WebPanel.ButtonLabels[button] = CleanPanelLabel(value, fallback);
+    }
+
+    private static string CleanPanelLabel(string value, string fallback)
+    {
+        var label = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        return label[..Math.Min(label.Length, 40)];
     }
 
     private void ApplyWallpaperStatus(WallpaperSnapshot snapshot)

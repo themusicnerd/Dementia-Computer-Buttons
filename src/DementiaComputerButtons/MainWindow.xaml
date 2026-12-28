@@ -436,6 +436,18 @@
                 <DockPanel Margin="4"><TextBlock Text="Port" Width="100" /><TextBox Text="{Binding WebPanelPort, UpdateSourceTrigger=PropertyChanged}" Width="80" HorizontalAlignment="Left" /></DockPanel>
                 <DockPanel Margin="4"><TextBlock Text="Access token" Width="100" /><TextBox Text="{Binding WebPanelAccessToken, UpdateSourceTrigger=PropertyChanged}" /><Button Content="New token" Command="{Binding RegenerateWebPanelTokenCommand}" /></DockPanel>
                 <DockPanel Margin="4"><TextBlock Text="Panel address" Width="100" /><TextBox Text="{Binding WebPanelUrl, Mode=OneWay}" IsReadOnly="True" /><Button Content="Copy" Command="{Binding CopyWebPanelUrlCommand}" /></DockPanel>
+                <TextBlock Text="Button labels" FontWeight="SemiBold" Margin="4,8,4,2" />
+                <UniformGrid Columns="4" Margin="4">
+                  <StackPanel Margin="3"><TextBlock Text="Volume down" /><TextBox MaxLength="40" Text="{Binding WebPanelVolumeDownLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Switch to headphones" /><TextBox MaxLength="40" Text="{Binding WebPanelToHeadphonesLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Volume up" /><TextBox MaxLength="40" Text="{Binding WebPanelVolumeUpLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Video" /><TextBox MaxLength="40" Text="{Binding WebPanelVideoLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="YouTube" /><TextBox MaxLength="40" Text="{Binding WebPanelYouTubeLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Contact 2" /><TextBox MaxLength="40" Text="{Binding WebPanelContact2Label, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Stop" /><TextBox MaxLength="40" Text="{Binding WebPanelStopLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Contact 1" /><TextBox MaxLength="40" Text="{Binding WebPanelContact1Label, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                  <StackPanel Margin="3"><TextBlock Text="Switch to speakers" /><TextBox MaxLength="40" Text="{Binding WebPanelToSpeakersLabel, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                </UniformGrid>
                 <TextBlock Text="The token stays after # in the browser address and is sent as an authorisation header for every button action. Only share it with trusted touch panels on the resident's LAN or private VPN." Foreground="#52606D" TextWrapping="Wrap" />
               </StackPanel>
             </GroupBox>

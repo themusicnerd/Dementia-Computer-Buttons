@@ -84,6 +84,13 @@ the displayed panel address. Open that address on a trusted touchscreen on the
 same private network. The access token authorises button actions; do not expose
 the panel directly to the public internet.
 
+The eight button names can be changed in the Touchscreen web buttons section.
+The TV action is labelled YouTube by default. The centre tile shows the active
+Speakers or Headphones route, selected Windows device, mute state, volume
+percentage and a level bar. The audio-switch button describes its destination:
+it says Headphones while speakers are active and Speakers while headphones are
+active. Both destination labels are editable.
+
 ## Troubleshooting
 
 The Controller tab shows the serial port, firmware and live input values. The

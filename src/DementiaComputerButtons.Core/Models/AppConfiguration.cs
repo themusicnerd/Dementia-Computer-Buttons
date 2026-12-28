@@ -53,6 +53,19 @@ public sealed class WebPanelConfiguration
     public bool Enabled { get; set; }
     public int Port { get; set; } = 8765;
     public string AccessToken { get; set; } = string.Empty;
+    public string SwitchToHeadphonesLabel { get; set; } = "Headphones";
+    public string SwitchToSpeakersLabel { get; set; } = "Speakers";
+    public Dictionary<string, string> ButtonLabels { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["PANEL_1"] = "Volume Down",
+        ["PANEL_2"] = "Volume Up",
+        ["PANEL_3"] = "Adrian",
+        ["PANEL_4"] = "Yvonne",
+        ["PANEL_5"] = "YouTube",
+        ["PANEL_6"] = "Video",
+        ["PANEL_7"] = "Stop",
+        ["PANEL_8"] = "Headphones"
+    };
 }
 
 public sealed class ResidentPlatformConfiguration
