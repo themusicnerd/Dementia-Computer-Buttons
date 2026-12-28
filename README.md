@@ -30,6 +30,9 @@ cross-platform caregiver/family app, shared photo backgrounds, TV Remote and
 Daily Newsletter adapters, and usage reporting are described in
 [`docs/resident-platform.md`](docs/resident-platform.md).
 
+For an operator-oriented walkthrough of photos, Google Calendar, media, Zoom
+and the touchscreen panel, see [`docs/setup-guide.md`](docs/setup-guide.md).
+
 ## Prerequisites
 
 - Windows 11
@@ -211,7 +214,7 @@ Create the self-contained application and Windows Installer package:
 ```powershell
 .\tools\Publish-DadConsole.ps1
 .\tools\Build-Msi.ps1
-msiexec.exe /i .\dist\DementiaComputerButtons-0.1.16-x64.msi
+msiexec.exe /i .\dist\DementiaComputerButtons-0.1.17-x64.msi
 ```
 
 The MSI is self-contained and creates an all-users Start Menu shortcut. The

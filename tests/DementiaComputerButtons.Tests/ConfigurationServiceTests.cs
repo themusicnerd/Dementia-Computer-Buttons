@@ -249,6 +249,7 @@ public sealed class ConfigurationServiceTests
         {
             var service = new ConfigurationService(path, new TestLog());
             service.Current.Calendar.Enabled = true;
+            service.Current.Calendar.ShowOnWallpaper = false;
             service.Current.Calendar.IcsUrl = "https://calendar.google.com/calendar/ical/private/basic.ics";
             service.Current.Calendar.RefreshMinutes = 10;
             service.Current.WebPanel.Enabled = true;
@@ -259,6 +260,7 @@ public sealed class ConfigurationServiceTests
             await reloaded.LoadAsync();
 
             Assert.True(reloaded.Current.Calendar.Enabled);
+            Assert.False(reloaded.Current.Calendar.ShowOnWallpaper);
             Assert.Equal(10, reloaded.Current.Calendar.RefreshMinutes);
             Assert.True(reloaded.Current.WebPanel.Enabled);
             Assert.Equal(9876, reloaded.Current.WebPanel.Port);

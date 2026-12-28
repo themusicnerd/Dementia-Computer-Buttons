@@ -363,9 +363,11 @@
             <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Google Calendar">
               <StackPanel>
                 <CheckBox Content="Show Google Calendar" IsChecked="{Binding CalendarEnabled}" Margin="4" />
+                <CheckBox Content="Show calendar on the photo wallpaper" IsChecked="{Binding CalendarShowOnWallpaper}" Margin="4" />
                 <CheckBox Content="Show calendar on the clock / blackout screen" IsChecked="{Binding CalendarShowOnBlackout}" Margin="4" />
                 <DockPanel Margin="4"><TextBlock Text="Secret iCal URL" Width="105" /><TextBox Text="{Binding CalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" ToolTip="Google Calendar Settings, Integrate calendar, Secret address in iCal format" /></DockPanel>
-                <WrapPanel Margin="4"><TextBlock Text="Refresh every" Width="105" /><TextBox Text="{Binding CalendarRefreshMinutes, UpdateSourceTrigger=PropertyChanged}" Width="55" /><TextBlock Text="minutes" Margin="6,0" /><Button Content="Refresh now" Command="{Binding RefreshCalendarCommand}" /></WrapPanel>
+                <WrapPanel Margin="4"><TextBlock Text="Refresh every" Width="105" /><TextBox Text="{Binding CalendarRefreshMinutes, UpdateSourceTrigger=PropertyChanged}" Width="55" /><TextBlock Text="minutes" Margin="6,0" /><Button Content="Refresh now" Command="{Binding RefreshCalendarCommand}" /><Button Content="Preview clock screen" Command="{Binding PreviewBlackoutCommand}" /></WrapPanel>
+                <TextBlock Text="{Binding CalendarStatus}" Foreground="#1769AA" TextWrapping="Wrap" Margin="4" />
                 <TextBlock Text="Use Google's private read-only iCal address. Treat it like a password; it is included in settings exports." Foreground="#8A3B12" TextWrapping="Wrap" />
               </StackPanel>
             </GroupBox>
@@ -412,7 +414,10 @@
                 </StackPanel>
               </GroupBox>
               <GroupBox Header="Settings backup">
-                <TextBlock Text="Use the Save, Export and Import buttons along the bottom. Exported JSON includes settings and paths, but does not copy media or photographs." Foreground="#52606D" TextWrapping="Wrap" />
+                <StackPanel>
+                  <TextBlock Text="Use the Save, Export and Import buttons along the bottom. Exported JSON includes settings and paths, but does not copy media or photographs." Foreground="#52606D" TextWrapping="Wrap" />
+                  <Button Content="Open setup help" Command="{Binding OpenSetupGuideCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
               </GroupBox>
             </StackPanel>
             <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Touchscreen web buttons">

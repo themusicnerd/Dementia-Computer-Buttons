@@ -32,6 +32,12 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <TargetPath>Licenses\GoogleSansFlex-TRADEMARKS.md</TargetPath>
     </Content>
+    <Content Include="..\..\docs\setup-guide.md">
+      <Link>Help\SETUP-GUIDE.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <TargetPath>Help\SETUP-GUIDE.txt</TargetPath>
+    </Content>
   </ItemGroup>
 
   <PropertyGroup>
@@ -42,7 +48,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\DementiaComputerButtons.ico</ApplicationIcon>
-    <Version>0.1.16</Version>
+    <Version>0.1.17</Version>
   </PropertyGroup>
 
 </Project>

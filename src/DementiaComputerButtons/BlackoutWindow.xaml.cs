@@ -65,6 +65,7 @@ public partial class BlackoutWindow : Window
     public void ConfigureCalendar(bool visible)
     {
         CalendarPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumnSpan(CalendarPanel, visible && ClockPanel.Visibility != Visibility.Visible ? 2 : 1);
         Grid.SetColumn(ClockPanel, visible ? 1 : 0);
         Grid.SetColumnSpan(ClockPanel, visible ? 1 : 2);
         RenderCalendar(_calendar.Current);

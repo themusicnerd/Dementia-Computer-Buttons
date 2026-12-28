@@ -42,6 +42,7 @@ public sealed class AppConfiguration
 public sealed class CalendarConfiguration
 {
     public bool Enabled { get; set; }
+    public bool ShowOnWallpaper { get; set; } = true;
     public bool ShowOnBlackoutScreen { get; set; } = true;
     public string IcsUrl { get; set; } = string.Empty;
     public int RefreshMinutes { get; set; } = 15;

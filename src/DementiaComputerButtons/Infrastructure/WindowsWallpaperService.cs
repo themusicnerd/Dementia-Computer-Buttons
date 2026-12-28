@@ -30,6 +30,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
     private static readonly string[] SupportedExtensions = [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"];
     private readonly IConfigurationService _configuration;
     private readonly ILoggingService _logging;
+    private readonly IResidentCalendarService _calendar;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HttpClient _http = new();
     private readonly HttpClient _googleHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
@@ -41,27 +42,42 @@ public sealed class WindowsWallpaperService : IWallpaperService
     private System.Threading.Timer? _rescanTimer;
     private System.Threading.Timer? _availabilityTimer;
     private bool _disposed;
+    private bool _started;
     private DateTime _lastGeocodeRequestUtc = DateTime.MinValue;
     private int _googleFailureCount;
     private DateTimeOffset _nextGoogleAttemptUtc = DateTimeOffset.MinValue;
 
-    public WindowsWallpaperService(IConfigurationService configuration, ILoggingService logging)
+    public WindowsWallpaperService(IConfigurationService configuration, ILoggingService logging,
+        IResidentCalendarService calendar)
     {
         _configuration = configuration;
         _logging = logging;
+        _calendar = calendar;
+        _calendar.Changed += CalendarChanged;
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.16 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.17 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.16 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.17 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
     public WallpaperSnapshot Current { get; private set; }
     public event EventHandler<WallpaperSnapshot>? StatusChanged;
 
-    public void Start() => ApplyConfiguration();
+    public void Start()
+    {
+        _started = true;
+        ApplyConfiguration();
+    }
+
+    private void CalendarChanged(object? sender, ResidentCalendarSnapshot snapshot)
+    {
+        if (_started && !_disposed && _configuration.Current.Wallpaper.Enabled &&
+            _configuration.Current.Calendar.Enabled && _configuration.Current.Calendar.ShowOnWallpaper)
+            _ = RefreshSafeAsync();
+    }
 
     public void ApplyConfiguration()
     {
@@ -407,7 +423,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
                 var drawWidth = bitmap.PixelWidth * scale;
                 var drawHeight = bitmap.PixelHeight * scale;
                 drawing.DrawImage(bitmap, new Rect((width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight));
-                DrawOverlay(drawing, width, height, metadata, settings, location);
+                DrawOverlay(drawing, width, height, metadata, settings, location,
+                    _configuration.Current.Calendar, _calendar.Current);
             }
             var rendered = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             rendered.Render(visual);
@@ -428,8 +445,12 @@ public sealed class WindowsWallpaperService : IWallpaperService
     }
 
     private static void DrawOverlay(DrawingContext drawing, int width, int height, PhotoMetadata metadata,
-        WallpaperConfiguration settings, LocationOverlay? location)
+        WallpaperConfiguration settings, LocationOverlay? location, CalendarConfiguration calendarSettings,
+        ResidentCalendarSnapshot calendar)
     {
+        var captureTop = 36d;
+        if (calendarSettings.Enabled && calendarSettings.ShowOnWallpaper)
+            captureTop = DrawCalendarOverlay(drawing, width, calendar);
         if (settings.ShowCaptureDate)
         {
             string date, time;
@@ -437,7 +458,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
             catch (FormatException) { date = metadata.TakenAt.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture); }
             try { time = metadata.TakenAt.ToString(settings.TimeFormat, CultureInfo.CurrentCulture); }
             catch (FormatException) { time = metadata.TakenAt.ToString("h:mm tt", CultureInfo.CurrentCulture); }
-            DrawShadowedText(drawing, $"{metadata.TakenAt:dddd}\n{date}\n{time}", width - 48, 36, 48, TextAlignment.Right);
+            DrawShadowedText(drawing, $"{metadata.TakenAt:dddd}\n{date}\n{time}", width - 48, captureTop, 48, TextAlignment.Right);
         }
 
         if (settings.ShowDescription && !string.IsNullOrWhiteSpace(metadata.Description))
@@ -497,6 +518,98 @@ public sealed class WindowsWallpaperService : IWallpaperService
         drawing.DrawEllipse(Brushes.White, null, new Point(pinX, pinY - 30), 6, 6);
         DrawOutlinedSmallText(drawing, "© OpenStreetMap contributors", mapLeft + 8, mapTop + mapSize - 24);
         DrawShadowedText(drawing, location.DisplayName, width - 48, height - 88, 35, TextAlignment.Right);
+    }
+
+    private static double DrawCalendarOverlay(DrawingContext drawing, int width, ResidentCalendarSnapshot snapshot)
+    {
+        var today = DateTime.Today;
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        const double right = 48;
+        const double top = 28;
+        const double cellWidth = 46;
+        const double cellHeight = 37;
+        const double gridWidth = cellWidth * 7;
+        var left = width - right - gridWidth;
+        var family = new System.Windows.Media.FontFamily(
+            new Uri("pack://application:,,,/"), "./Assets/Fonts/#Google Sans Flex");
+        var regular = new Typeface(family, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
+        var bold = new Typeface(family, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+        DrawShadowedText(drawing, monthStart.ToString("MMMM yyyy", CultureInfo.CurrentCulture).ToUpperInvariant(),
+            width - right, top, 27, TextAlignment.Right);
+        var y = top + 42;
+        var headings = new[] { "M", "T", "W", "T", "F", "S", "S" };
+        for (var column = 0; column < 7; column++)
+            DrawCalendarText(drawing, headings[column], regular, 17,
+                new Point(left + column * cellWidth + cellWidth / 2, y), TextAlignment.Center, .82);
+        y += 26;
+
+        var eventDates = snapshot.Events.SelectMany(item => CalendarEventDates(item, monthStart,
+            monthStart.AddMonths(1))).ToHashSet();
+        var offset = ((int)monthStart.DayOfWeek + 6) % 7;
+        var first = monthStart.AddDays(-offset);
+        for (var index = 0; index < 42; index++)
+        {
+            var date = first.AddDays(index);
+            var column = index % 7;
+            var row = index / 7;
+            var centre = new Point(left + column * cellWidth + cellWidth / 2,
+                y + row * cellHeight + cellHeight / 2);
+            if (date.Date == today)
+                drawing.DrawEllipse(null, new Pen(Brushes.White, 2.5), centre, 17, 17);
+            DrawCalendarText(drawing, date.Day.ToString(CultureInfo.CurrentCulture),
+                date.Date == today ? bold : regular, 20, new Point(centre.X, centre.Y - 12), TextAlignment.Center,
+                date.Month == monthStart.Month ? 1 : .35);
+            if (eventDates.Contains(DateOnly.FromDateTime(date)))
+                drawing.DrawEllipse(Brushes.White, null, new Point(centre.X, centre.Y + 13), 2.5, 2.5);
+        }
+
+        y += 42 * cellHeight / 6 + 8;
+        var todayEvents = snapshot.Events.Where(item => CalendarOccursOn(item, DateOnly.FromDateTime(today)))
+            .Take(4).ToArray();
+        foreach (var item in todayEvents)
+        {
+            var time = item.IsAllDay ? "ALL DAY" : item.StartsAt.LocalDateTime.ToString("h:mm tt", CultureInfo.CurrentCulture);
+            var title = item.Title.Length > 30 ? item.Title[..29] + "..." : item.Title;
+            DrawCalendarText(drawing, $"{time}  {title}", regular, 19,
+                new Point(width - right, y), TextAlignment.Right, 1);
+            y += 27;
+        }
+        if (todayEvents.Length == 0)
+        {
+            DrawCalendarText(drawing, "No events today", regular, 18,
+                new Point(width - right, y), TextAlignment.Right, .75);
+            y += 27;
+        }
+        return y + 14;
+    }
+
+    private static void DrawCalendarText(DrawingContext drawing, string content, Typeface typeface,
+        double fontSize, Point origin, TextAlignment alignment, double opacity)
+    {
+        var shadow = new SolidColorBrush(Color.FromArgb((byte)(145 * opacity), 0, 0, 0));
+        var foreground = new SolidColorBrush(Color.FromArgb((byte)(255 * opacity), 255, 255, 255));
+        var drop = CreateText(content, typeface, fontSize, shadow);
+        drop.TextAlignment = alignment;
+        drawing.DrawText(drop, origin + new Vector(3, 4));
+        var text = CreateText(content, typeface, fontSize, foreground);
+        text.TextAlignment = alignment;
+        drawing.DrawText(text, origin);
+    }
+
+    private static IEnumerable<DateOnly> CalendarEventDates(ResidentCalendarEvent item, DateTime from, DateTime until)
+    {
+        var start = item.StartsAt.LocalDateTime.Date;
+        var end = item.IsAllDay ? item.EndsAt.LocalDateTime.Date.AddDays(-1) : item.EndsAt.LocalDateTime.Date;
+        for (var date = start; date <= end && date < until; date = date.AddDays(1))
+            if (date >= from) yield return DateOnly.FromDateTime(date);
+    }
+
+    private static bool CalendarOccursOn(ResidentCalendarEvent item, DateOnly day)
+    {
+        var start = DateOnly.FromDateTime(item.StartsAt.LocalDateTime);
+        var end = DateOnly.FromDateTime(item.EndsAt.LocalDateTime);
+        return item.IsAllDay ? day >= start && day < end : day >= start && day <= end;
     }
 
     private static void DrawDescription(DrawingContext drawing, string description, int width, int height,
@@ -766,6 +879,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
     public ValueTask DisposeAsync()
     {
         _disposed = true;
+        _calendar.Changed -= CalendarChanged;
         DisposeScheduling();
         _http.Dispose();
         _googleHttp.Dispose();

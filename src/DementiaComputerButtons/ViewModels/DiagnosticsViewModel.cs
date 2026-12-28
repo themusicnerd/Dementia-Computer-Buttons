@@ -125,9 +125,11 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private string _wallpaperTimeFormat = "h:mm tt";
     private string _wallpaperStatus = "Wallpaper rotation is disabled";
     private bool _calendarEnabled;
+    private bool _calendarShowOnWallpaper = true;
     private bool _calendarShowOnBlackout = true;
     private string _calendarIcsUrl = string.Empty;
     private double _calendarRefreshMinutes = 15;
+    private string _calendarStatus = "Calendar is disabled";
     private bool _webPanelEnabled;
     private double _webPanelPort = 8765;
     private string _webPanelAccessToken = string.Empty;
@@ -204,6 +206,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         RefreshWallpaperCommand = new AsyncRelayCommand(RefreshWallpaperAsync);
         NextWallpaperCommand = new AsyncRelayCommand(NextWallpaperAsync);
         RefreshCalendarCommand = new AsyncRelayCommand(() => _calendar.RefreshAsync());
+        PreviewBlackoutCommand = new RelayCommand(_ => _displaySchedule.BlackoutNow());
+        OpenSetupGuideCommand = new RelayCommand(_ => OpenSetupGuide());
         RegenerateWebPanelTokenCommand = new RelayCommand(_ =>
         {
             WebPanelAccessToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
@@ -281,9 +285,11 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _state.StateChanged += (_, value) => OnUi(() => SystemState = DescribeState(value));
         _panelLighting.LightStatesChanged += (_, _) => OnUi(RaisePreviewLightProperties);
         _wallpaper.StatusChanged += (_, snapshot) => OnUi(() => ApplyWallpaperStatus(snapshot));
+        _calendar.Changed += (_, snapshot) => OnUi(() => ApplyCalendarStatus(snapshot));
         ApplyConnection(_arduino.Connection);
         VolumePercent = _volume.CurrentVolumePercent;
         ApplyWallpaperStatus(_wallpaper.Current);
+        ApplyCalendarStatus(_calendar.Current);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -330,6 +336,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public ICommand RefreshWallpaperCommand { get; }
     public ICommand NextWallpaperCommand { get; }
     public ICommand RefreshCalendarCommand { get; }
+    public ICommand PreviewBlackoutCommand { get; }
+    public ICommand OpenSetupGuideCommand { get; }
     public ICommand RegenerateWebPanelTokenCommand { get; }
     public ICommand CopyWebPanelUrlCommand { get; }
 
@@ -407,9 +415,11 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public string WallpaperTimeFormat { get => _wallpaperTimeFormat; set => Set(ref _wallpaperTimeFormat, value); }
     public string WallpaperStatus { get => _wallpaperStatus; private set => Set(ref _wallpaperStatus, value); }
     public bool CalendarEnabled { get => _calendarEnabled; set => Set(ref _calendarEnabled, value); }
+    public bool CalendarShowOnWallpaper { get => _calendarShowOnWallpaper; set => Set(ref _calendarShowOnWallpaper, value); }
     public bool CalendarShowOnBlackout { get => _calendarShowOnBlackout; set => Set(ref _calendarShowOnBlackout, value); }
     public string CalendarIcsUrl { get => _calendarIcsUrl; set => Set(ref _calendarIcsUrl, value); }
     public double CalendarRefreshMinutes { get => _calendarRefreshMinutes; set => Set(ref _calendarRefreshMinutes, value); }
+    public string CalendarStatus { get => _calendarStatus; private set => Set(ref _calendarStatus, value); }
     public bool WebPanelEnabled { get => _webPanelEnabled; set => Set(ref _webPanelEnabled, value); }
     public double WebPanelPort { get => _webPanelPort; set { Set(ref _webPanelPort, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
     public string WebPanelAccessToken { get => _webPanelAccessToken; set { Set(ref _webPanelAccessToken, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
@@ -427,6 +437,19 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             "DementiaComputerButtons", "logs");
         Directory.CreateDirectory(folder);
         Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+    }
+
+    private void OpenSetupGuide()
+    {
+        var guide = Path.Combine(AppContext.BaseDirectory, "Help", "SETUP-GUIDE.txt");
+        if (!File.Exists(guide))
+        {
+            OperationStatus = "Setup guide is missing from this installation";
+            return;
+        }
+        var start = new ProcessStartInfo("notepad.exe") { UseShellExecute = false };
+        start.ArgumentList.Add(guide);
+        _ = Process.Start(start);
     }
 
     private async Task ExportUsageReportAsync(UsageReportFormat format)
@@ -671,6 +694,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
                 calendarUri.Scheme != Uri.UriSchemeHttps))
                 throw new InvalidOperationException("Google Calendar needs its HTTPS secret iCal address.");
             _configuration.Current.Calendar.Enabled = CalendarEnabled;
+            _configuration.Current.Calendar.ShowOnWallpaper = CalendarShowOnWallpaper;
             _configuration.Current.Calendar.ShowOnBlackoutScreen = CalendarShowOnBlackout;
             _configuration.Current.Calendar.IcsUrl = CalendarIcsUrl.Trim();
             _configuration.Current.Calendar.RefreshMinutes = (int)Math.Clamp(Math.Round(CalendarRefreshMinutes), 5, 1440);
@@ -856,6 +880,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private void LoadCalendarAndPanelEditor(AppConfiguration settings)
     {
         CalendarEnabled = settings.Calendar.Enabled;
+        CalendarShowOnWallpaper = settings.Calendar.ShowOnWallpaper;
         CalendarShowOnBlackout = settings.Calendar.ShowOnBlackoutScreen;
         CalendarIcsUrl = settings.Calendar.IcsUrl;
         CalendarRefreshMinutes = settings.Calendar.RefreshMinutes;
@@ -869,6 +894,18 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         var detail = snapshot.LatestDay is null ? string.Empty :
             $" | latest day {snapshot.LatestDay:dd/MM/yyyy} | {snapshot.PhotosOnLatestDay} photo(s)";
         WallpaperStatus = snapshot.Status + detail;
+    }
+
+    private void ApplyCalendarStatus(ResidentCalendarSnapshot snapshot)
+    {
+        if (!CalendarEnabled && !_configuration.Current.Calendar.Enabled)
+        {
+            CalendarStatus = "Calendar is disabled";
+            return;
+        }
+        CalendarStatus = snapshot.Error is not null ? snapshot.Error : snapshot.UpdatedAt is null
+            ? "Waiting for the first calendar refresh"
+            : $"Loaded {snapshot.Events.Count} event(s), last checked {snapshot.UpdatedAt.Value.LocalDateTime:h:mm tt}";
     }
 
     private void RefreshAudioDevices()

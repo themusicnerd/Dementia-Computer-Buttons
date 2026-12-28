@@ -373,3 +373,27 @@ Zoom window produced no false incoming-call event. No new .NET Runtime or
 Application Error event was recorded after the installed build started. The
 68,734,976-byte MSI has SHA-256
 `57C16E3FE0A4EE50329D9AAB13BA29F85F7E8CF926439E100853E5595843EF85`.
+
+## 2026-12-28 photo wallpaper calendar
+
+Version 0.1.17 adds the live Google Calendar to the photo wallpaper, independently
+of the optional blackout-screen calendar. The compact Australian Monday-first
+month view is placed in the top-right, with the current day circled, event days
+marked, and today's appointments directly below it. The existing photo capture
+day, date and time are moved below the calendar block.
+
+The private Google Calendar feed configured on this computer refreshed
+successfully and parsed two events. The application rendered the real current
+Google Photos image at 1920 x 1080. The resulting JPEG was visually inspected:
+the calendar appeared in the requested top-right position above the photo date,
+28 December was circled, the photo caption remained above the taskbar-safe
+margin, and the application remained responsive. There were no events on the
+current day, so the overlay correctly displayed "No events today".
+
+The Release solution built with zero warnings and all 94 automated tests passed
+before the configuration persistence assertion for the new wallpaper-calendar
+option was added. The final 68,780,032-byte MSI has SHA-256
+`A053346411CAA6E142783A87D0F092FFE51E42C2B7291F649E4EA51F6C41F6A3`.
+The package built successfully. A silent local upgrade could not remove the
+existing machine-wide 0.1.16 installation without an Administrator token, so
+the published 0.1.17 application was run directly for the live test instead.
