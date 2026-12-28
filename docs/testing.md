@@ -423,3 +423,20 @@ were unobstructed.
 The final Release build completed with zero warnings and all 94 automated tests
 passed. The 68,771,840-byte version 0.1.18 MSI has SHA-256
 `6CF36B6E5120A2E923960C16D657D7E9F2C42B17DF586C55F003AD86CE2A021B`.
+
+## 2026-12-28 adjustable wallpaper offsets
+
+Version 0.1.19 replaces fixed overlay margins with four persisted settings:
+top, right, bottom and caption-left offsets. Each is constrained to 0 through
+300 pixels and is included in settings export/import. The default left and
+right offsets are 24 pixels and the default bottom offset is 42 pixels.
+
+The photo metadata is now rendered as two lines: `Photo Taken:` followed by
+`26 December 2026 | 9:40pm`. The live 1920 x 1080 Google Photos wallpaper was
+visually inspected. The caption began 24 pixels from the left edge, the clock,
+calendar and photo metadata aligned 24 pixels from the right edge, both lower
+text regions remained separate, and the application remained responsive.
+
+The final Release build completed with zero warnings and all 94 automated tests
+passed. The 68,804,608-byte version 0.1.19 MSI has SHA-256
+`3542AAF7D4E60B7CE271185B3276E7C21DDBF84310B9A76A15EFB371E39EE696`.

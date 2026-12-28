@@ -60,9 +60,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.18 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.19 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.18 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.19 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
@@ -481,14 +481,16 @@ public sealed class WindowsWallpaperService : IWallpaperService
         WallpaperConfiguration settings, LocationOverlay? location, CalendarConfiguration calendarSettings,
         ResidentCalendarSnapshot calendar)
     {
-        var captureTop = height - 150d;
-        var calendarTop = 28d;
+        var right = settings.RightOffsetPixels;
+        var bottom = settings.BottomOffsetPixels;
+        var captureTop = height - bottom - 65d;
+        var calendarTop = (double)settings.TopOffsetPixels;
         if (calendarSettings.Enabled && calendarSettings.ShowOnWallpaper)
         {
-            calendarTop = DrawCurrentDateAndClock(drawing, width, settings);
+            calendarTop = DrawCurrentDateAndClock(drawing, width, settings, right);
             drawing.PushClip(new RectangleGeometry(new Rect(0, calendarTop, width,
                 Math.Max(0, captureTop - calendarTop - 20))));
-            DrawCalendarOverlay(drawing, width, calendar, calendarTop);
+            DrawCalendarOverlay(drawing, width, calendar, calendarTop, right);
             drawing.Pop();
         }
         if (settings.ShowCaptureDate)
@@ -498,17 +500,19 @@ public sealed class WindowsWallpaperService : IWallpaperService
             catch (FormatException) { date = metadata.TakenAt.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture); }
             try { time = metadata.TakenAt.ToString(settings.TimeFormat, CultureInfo.CurrentCulture); }
             catch (FormatException) { time = metadata.TakenAt.ToString("h:mm tt", CultureInfo.CurrentCulture); }
-            DrawShadowedText(drawing, $"PHOTO TAKEN  {metadata.TakenAt:dddd}\n{date}\n{time}",
-                width - 48, captureTop, 24, TextAlignment.Right);
+            var compactTime = time.Replace(" ", string.Empty, StringComparison.Ordinal).ToLowerInvariant();
+            DrawShadowedText(drawing, $"Photo Taken:\n{date} | {compactTime}",
+                width - right, captureTop, 24, TextAlignment.Right);
         }
 
         if (settings.ShowDescription && !string.IsNullOrWhiteSpace(metadata.Description))
             DrawDescription(drawing, metadata.Description, width, height,
-                location is not null || settings.ShowCaptureDate);
+                location is not null || settings.ShowCaptureDate, settings.CaptionLeftOffsetPixels,
+                right, bottom);
 
         if (location is null) return;
         const double mapSize = 300;
-        var mapLeft = width - mapSize - 48;
+        var mapLeft = width - mapSize - right;
         var mapTop = captureTop - mapSize - 70;
         var mapRect = new Rect(mapLeft, mapTop, mapSize, mapSize);
         drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(205, 245, 245, 245)),
@@ -559,10 +563,11 @@ public sealed class WindowsWallpaperService : IWallpaperService
         drawing.DrawEllipse(pinBrush, null, new Point(pinX, pinY - 30), 16, 16);
         drawing.DrawEllipse(Brushes.White, null, new Point(pinX, pinY - 30), 6, 6);
         DrawOutlinedSmallText(drawing, "© OpenStreetMap contributors", mapLeft + 8, mapTop + mapSize - 24);
-        DrawShadowedText(drawing, location.DisplayName, width - 48, captureTop - 52, 30, TextAlignment.Right);
+        DrawShadowedText(drawing, location.DisplayName, width - right, captureTop - 52, 30, TextAlignment.Right);
     }
 
-    private static double DrawCurrentDateAndClock(DrawingContext drawing, int width, WallpaperConfiguration settings)
+    private static double DrawCurrentDateAndClock(DrawingContext drawing, int width, WallpaperConfiguration settings,
+        double right)
     {
         var now = DateTime.Now;
         string date, time;
@@ -570,16 +575,16 @@ public sealed class WindowsWallpaperService : IWallpaperService
         catch (FormatException) { date = now.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture); }
         try { time = now.ToString(settings.TimeFormat, CultureInfo.CurrentCulture); }
         catch (FormatException) { time = now.ToString("h:mm tt", CultureInfo.CurrentCulture); }
-        DrawShadowedText(drawing, $"{now:dddd}\n{date}\n{time}", width - 48, 28, 48, TextAlignment.Right);
-        return 224;
+        DrawShadowedText(drawing, $"{now:dddd}\n{date}\n{time}", width - right,
+            settings.TopOffsetPixels, 48, TextAlignment.Right);
+        return settings.TopOffsetPixels + 196;
     }
 
     private static double DrawCalendarOverlay(DrawingContext drawing, int width, ResidentCalendarSnapshot snapshot,
-        double top)
+        double top, double right)
     {
         var today = DateTime.Today;
         var monthStart = new DateTime(today.Year, today.Month, 1);
-        const double right = 48;
         const double cellWidth = 46;
         const double cellHeight = 37;
         const double gridWidth = cellWidth * 7;
@@ -701,14 +706,14 @@ public sealed class WindowsWallpaperService : IWallpaperService
     }
 
     private static void DrawDescription(DrawingContext drawing, string description, int width, int height,
-        bool mapVisible)
+        bool reserveRight, double left, double right, double bottom)
     {
         var content = description.Trim().Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
         var family = new System.Windows.Media.FontFamily(
             new Uri("pack://application:,,,/"), "./Assets/Fonts/#Google Sans Flex");
         var typeface = new Typeface(family, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
         var fontSize = Math.Clamp(width / 85d, 20d, 27d);
-        var maximumWidth = Math.Max(320, mapVisible ? width - 470 : width - 96);
+        var maximumWidth = Math.Max(320, reserveRight ? width - left - right - 360 : width - left - right);
         FormattedText Make(System.Windows.Media.Brush brush) => new(content, CultureInfo.CurrentCulture,
             System.Windows.FlowDirection.LeftToRight, typeface, fontSize, brush, 1.0)
         {
@@ -718,14 +723,13 @@ public sealed class WindowsWallpaperService : IWallpaperService
             Trimming = TextTrimming.None
         };
         var text = Make(Brushes.White);
-        const double taskbarSafeBottom = 58;
-        var maximumHeight = Math.Max(160, height - taskbarSafeBottom - 48);
+        var maximumHeight = Math.Max(160, height - bottom - left);
         while (text.Height > maximumHeight && fontSize > 12)
         {
             fontSize -= 1;
             text = Make(Brushes.White);
         }
-        var origin = new Point(48, height - taskbarSafeBottom - text.Height);
+        var origin = new Point(left, height - bottom - text.Height);
         var glow = new SolidColorBrush(Color.FromArgb(115, 0, 0, 0));
         glow.Freeze();
         foreach (var offset in new[] { new Vector(-3, 0), new Vector(3, 0), new Vector(0, -3), new Vector(0, 3),

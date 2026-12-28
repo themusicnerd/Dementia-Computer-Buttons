@@ -200,6 +200,10 @@ public sealed class ConfigurationServiceTests
             service.Current.Wallpaper.ShowLocation = false;
             service.Current.Wallpaper.DateFormat = "dd/MM/yyyy";
             service.Current.Wallpaper.TimeFormat = "HH:mm";
+            service.Current.Wallpaper.TopOffsetPixels = 12;
+            service.Current.Wallpaper.RightOffsetPixels = 18;
+            service.Current.Wallpaper.BottomOffsetPixels = 30;
+            service.Current.Wallpaper.CaptionLeftOffsetPixels = 9;
             await service.SaveAsync();
 
             var reloaded = new ConfigurationService(path, new TestLog());
@@ -213,6 +217,10 @@ public sealed class ConfigurationServiceTests
             Assert.False(reloaded.Current.Wallpaper.ShowLocation);
             Assert.Equal("dd/MM/yyyy", reloaded.Current.Wallpaper.DateFormat);
             Assert.Equal("HH:mm", reloaded.Current.Wallpaper.TimeFormat);
+            Assert.Equal(12, reloaded.Current.Wallpaper.TopOffsetPixels);
+            Assert.Equal(18, reloaded.Current.Wallpaper.RightOffsetPixels);
+            Assert.Equal(30, reloaded.Current.Wallpaper.BottomOffsetPixels);
+            Assert.Equal(9, reloaded.Current.Wallpaper.CaptionLeftOffsetPixels);
         }
         finally { File.Delete(path); }
     }

@@ -28,6 +28,12 @@ clock is redrawn locally once per minute without downloading the album again.
 The smaller photo capture date remains in the bottom-right. The same calendar
 can also be shown on the clock and blackout screen.
 
+Wallpaper spacing can be adjusted directly in Display & Photos. Top moves the
+current date, clock and calendar down from the top edge. Right moves every
+right-side overlay inward. Bottom moves the caption and photo information up
+from the taskbar. Caption from left controls the caption's left margin. Values
+are in pixels from 0 to 300; choose Save settings to apply them.
+
 Treat the secret iCal URL like a password. Anyone who has it can read the
 calendar. Google lets you reset the URL if it is accidentally shared.
 

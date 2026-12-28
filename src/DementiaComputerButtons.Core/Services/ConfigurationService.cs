@@ -270,6 +270,10 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
             _warnings.Add("Wallpaper time format is invalid; using 12-hour time.");
             configuration.Wallpaper.TimeFormat = "h:mm tt";
         }
+        configuration.Wallpaper.TopOffsetPixels = Math.Clamp(configuration.Wallpaper.TopOffsetPixels, 0, 300);
+        configuration.Wallpaper.RightOffsetPixels = Math.Clamp(configuration.Wallpaper.RightOffsetPixels, 0, 300);
+        configuration.Wallpaper.BottomOffsetPixels = Math.Clamp(configuration.Wallpaper.BottomOffsetPixels, 0, 300);
+        configuration.Wallpaper.CaptionLeftOffsetPixels = Math.Clamp(configuration.Wallpaper.CaptionLeftOffsetPixels, 0, 300);
         configuration.DisplaySchedule.WakePromptText ??= string.Empty;
         if (configuration.DisplaySchedule.WakePromptText.Length > 80)
         {

@@ -352,6 +352,16 @@
                     <ComboBoxItem Content="HH:mm" />
                   </ComboBox>
                 </DockPanel>
+                <TextBlock Text="Wallpaper spacing (pixels)" FontWeight="SemiBold" Margin="4,8,4,2" />
+                <WrapPanel Margin="4">
+                  <TextBlock Text="Top" Margin="0,0,4,0" /><TextBox Text="{Binding WallpaperTopOffset, UpdateSourceTrigger=PropertyChanged}" Width="45" Margin="0,0,10,0" />
+                  <TextBlock Text="Right" Margin="0,0,4,0" /><TextBox Text="{Binding WallpaperRightOffset, UpdateSourceTrigger=PropertyChanged}" Width="45" Margin="0,0,10,0" />
+                  <TextBlock Text="Bottom" Margin="0,0,4,0" /><TextBox Text="{Binding WallpaperBottomOffset, UpdateSourceTrigger=PropertyChanged}" Width="45" />
+                </WrapPanel>
+                <WrapPanel Margin="4">
+                  <TextBlock Text="Caption from left" Width="105" /><TextBox Text="{Binding WallpaperCaptionLeftOffset, UpdateSourceTrigger=PropertyChanged}" Width="45" />
+                  <TextBlock Text="0 to 300" Foreground="#52606D" Margin="8,0" />
+                </WrapPanel>
                 <WrapPanel>
                   <Button Content="Refresh now" Command="{Binding RefreshWallpaperCommand}" />
                   <Button Content="Show next local photo" Command="{Binding NextWallpaperCommand}" />

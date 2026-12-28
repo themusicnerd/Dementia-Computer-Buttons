@@ -123,6 +123,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private bool _wallpaperShowDescription = true;
     private string _wallpaperDateFormat = "dd MMMM yyyy";
     private string _wallpaperTimeFormat = "h:mm tt";
+    private double _wallpaperTopOffset = 24;
+    private double _wallpaperRightOffset = 24;
+    private double _wallpaperBottomOffset = 42;
+    private double _wallpaperCaptionLeftOffset = 24;
     private string _wallpaperStatus = "Wallpaper rotation is disabled";
     private bool _calendarEnabled;
     private bool _calendarShowOnWallpaper = true;
@@ -413,6 +417,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public bool WallpaperShowDescription { get => _wallpaperShowDescription; set => Set(ref _wallpaperShowDescription, value); }
     public string WallpaperDateFormat { get => _wallpaperDateFormat; set => Set(ref _wallpaperDateFormat, value); }
     public string WallpaperTimeFormat { get => _wallpaperTimeFormat; set => Set(ref _wallpaperTimeFormat, value); }
+    public double WallpaperTopOffset { get => _wallpaperTopOffset; set => Set(ref _wallpaperTopOffset, value); }
+    public double WallpaperRightOffset { get => _wallpaperRightOffset; set => Set(ref _wallpaperRightOffset, value); }
+    public double WallpaperBottomOffset { get => _wallpaperBottomOffset; set => Set(ref _wallpaperBottomOffset, value); }
+    public double WallpaperCaptionLeftOffset { get => _wallpaperCaptionLeftOffset; set => Set(ref _wallpaperCaptionLeftOffset, value); }
     public string WallpaperStatus { get => _wallpaperStatus; private set => Set(ref _wallpaperStatus, value); }
     public bool CalendarEnabled { get => _calendarEnabled; set => Set(ref _calendarEnabled, value); }
     public bool CalendarShowOnWallpaper { get => _calendarShowOnWallpaper; set => Set(ref _calendarShowOnWallpaper, value); }
@@ -690,6 +698,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
                 ? "dd MMMM yyyy" : WallpaperDateFormat.Trim();
             _configuration.Current.Wallpaper.TimeFormat = string.IsNullOrWhiteSpace(WallpaperTimeFormat)
                 ? "h:mm tt" : WallpaperTimeFormat.Trim();
+            _configuration.Current.Wallpaper.TopOffsetPixels = (int)Math.Clamp(Math.Round(WallpaperTopOffset), 0, 300);
+            _configuration.Current.Wallpaper.RightOffsetPixels = (int)Math.Clamp(Math.Round(WallpaperRightOffset), 0, 300);
+            _configuration.Current.Wallpaper.BottomOffsetPixels = (int)Math.Clamp(Math.Round(WallpaperBottomOffset), 0, 300);
+            _configuration.Current.Wallpaper.CaptionLeftOffsetPixels = (int)Math.Clamp(Math.Round(WallpaperCaptionLeftOffset), 0, 300);
             if (CalendarEnabled && (!Uri.TryCreate(CalendarIcsUrl.Trim(), UriKind.Absolute, out var calendarUri) ||
                 calendarUri.Scheme != Uri.UriSchemeHttps))
                 throw new InvalidOperationException("Google Calendar needs its HTTPS secret iCal address.");
@@ -875,6 +887,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         WallpaperShowDescription = settings.ShowDescription;
         WallpaperDateFormat = settings.DateFormat;
         WallpaperTimeFormat = settings.TimeFormat;
+        WallpaperTopOffset = settings.TopOffsetPixels;
+        WallpaperRightOffset = settings.RightOffsetPixels;
+        WallpaperBottomOffset = settings.BottomOffsetPixels;
+        WallpaperCaptionLeftOffset = settings.CaptionLeftOffsetPixels;
     }
 
     private void LoadCalendarAndPanelEditor(AppConfiguration settings)
