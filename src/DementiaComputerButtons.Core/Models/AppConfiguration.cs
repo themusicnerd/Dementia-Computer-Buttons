@@ -89,10 +89,10 @@ public sealed class WallpaperConfiguration
     public bool ShowDescription { get; set; } = true;
     public string DateFormat { get; set; } = "dd MMMM yyyy";
     public string TimeFormat { get; set; } = "h:mm tt";
-    public int TopOffsetPixels { get; set; } = 24;
-    public int RightOffsetPixels { get; set; } = 24;
-    public int BottomOffsetPixels { get; set; } = 42;
-    public int CaptionLeftOffsetPixels { get; set; } = 24;
+    public int TopOffsetPixels { get; set; }
+    public int RightOffsetPixels { get; set; } = 12;
+    public int BottomOffsetPixels { get; set; } = 60;
+    public int CaptionLeftOffsetPixels { get; set; } = 20;
 }
 
 public sealed class UpdateConfiguration

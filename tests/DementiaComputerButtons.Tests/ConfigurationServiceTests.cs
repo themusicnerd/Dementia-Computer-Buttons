@@ -16,6 +16,10 @@ public sealed class ConfigurationServiceTests
             Assert.Equal(9, service.Current.VolumeStepPercent);
             Assert.Equal(115200, service.Current.Controller.BaudRate);
             Assert.Equal("DCB/1", service.Current.Controller.Protocol);
+            Assert.Equal(0, service.Current.Wallpaper.TopOffsetPixels);
+            Assert.Equal(12, service.Current.Wallpaper.RightOffsetPixels);
+            Assert.Equal(60, service.Current.Wallpaper.BottomOffsetPixels);
+            Assert.Equal(20, service.Current.Wallpaper.CaptionLeftOffsetPixels);
             Assert.Equal(2, service.Warnings.Count);
         }
         finally { File.Delete(path); }

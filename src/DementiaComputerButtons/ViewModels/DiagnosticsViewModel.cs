@@ -123,10 +123,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private bool _wallpaperShowDescription = true;
     private string _wallpaperDateFormat = "dd MMMM yyyy";
     private string _wallpaperTimeFormat = "h:mm tt";
-    private double _wallpaperTopOffset = 24;
-    private double _wallpaperRightOffset = 24;
-    private double _wallpaperBottomOffset = 42;
-    private double _wallpaperCaptionLeftOffset = 24;
+    private double _wallpaperTopOffset;
+    private double _wallpaperRightOffset = 12;
+    private double _wallpaperBottomOffset = 60;
+    private double _wallpaperCaptionLeftOffset = 20;
     private string _wallpaperStatus = "Wallpaper rotation is disabled";
     private bool _calendarEnabled;
     private bool _calendarShowOnWallpaper = true;

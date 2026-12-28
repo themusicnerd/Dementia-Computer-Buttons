@@ -33,6 +33,7 @@ current date, clock and calendar down from the top edge. Right moves every
 right-side overlay inward. Bottom moves the caption and photo information up
 from the taskbar. Caption from left controls the caption's left margin. Values
 are in pixels from 0 to 300; choose Save settings to apply them.
+The defaults are Top 0, Right 12, Bottom 60 and Caption from left 20.
 
 Treat the secret iCal URL like a password. Anyone who has it can read the
 calendar. Google lets you reset the URL if it is accidentally shared.

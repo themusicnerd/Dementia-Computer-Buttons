@@ -440,3 +440,15 @@ text regions remained separate, and the application remained responsive.
 The final Release build completed with zero warnings and all 94 automated tests
 passed. The 68,804,608-byte version 0.1.19 MSI has SHA-256
 `3542AAF7D4E60B7CE271185B3276E7C21DDBF84310B9A76A15EFB371E39EE696`.
+
+## 2026-12-28 wallpaper spacing defaults
+
+Version 0.1.20 changes the new-installation wallpaper defaults to Top 0, Right
+12, Bottom 60 and Caption from left 20. Configuration loading tests confirm
+that a settings file which does not yet contain the offset fields receives
+these defaults. The same values were already saved in this computer's active
+configuration.
+
+The final Release build completed with zero warnings and all 94 automated tests
+passed. The 68,796,416-byte version 0.1.20 MSI has SHA-256
+`701120CAF6FAB76A465844057185E1AC2073B3465B3C2F49896FE41E68DC99A0`.
