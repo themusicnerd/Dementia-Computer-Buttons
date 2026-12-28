@@ -41,6 +41,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
     private System.Threading.Timer? _rotationTimer;
     private System.Threading.Timer? _rescanTimer;
     private System.Threading.Timer? _availabilityTimer;
+    private System.Threading.Timer? _clockTimer;
+    private string? _lastRenderedSourcePath;
+    private PhotoMetadata? _lastRenderedMetadata;
     private bool _disposed;
     private bool _started;
     private DateTime _lastGeocodeRequestUtc = DateTime.MinValue;
@@ -57,9 +60,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.17 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.18 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.17 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.18 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
@@ -89,6 +92,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
             Update(new(false, "Wallpaper rotation is disabled", Current.CurrentPhoto, Current.LatestDay, Current.PhotosOnLatestDay));
             return;
         }
+        ScheduleClockRefresh();
         if (settings.SourceType == "GooglePhotos")
         {
             try { GooglePhotosAlbumParser.ValidateAlbumUrl(settings.GooglePhotosAlbumUrl); }
@@ -161,6 +165,33 @@ public sealed class WindowsWallpaperService : IWallpaperService
 
     public Task ShowNextAsync(CancellationToken cancellationToken = default) =>
         SelectAndDisplayAsync(advance: true, cancellationToken);
+
+    private void ScheduleClockRefresh()
+    {
+        if (!_configuration.Current.Calendar.Enabled || !_configuration.Current.Calendar.ShowOnWallpaper) return;
+        var now = DateTimeOffset.Now;
+        var nextMinute = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Offset)
+            .AddMinutes(1);
+        _clockTimer = new System.Threading.Timer(_ => _ = RefreshClockSafeAsync(), null,
+            nextMinute - now, TimeSpan.FromMinutes(1));
+    }
+
+    private async Task RefreshClockSafeAsync()
+    {
+        if (_disposed || string.IsNullOrWhiteSpace(_lastRenderedSourcePath) || _lastRenderedMetadata is null) return;
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (File.Exists(_lastRenderedSourcePath))
+                await RenderAndSetAsync(_lastRenderedSourcePath, _lastRenderedMetadata,
+                    _configuration.Current.Wallpaper, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logging.Warning("wallpaper_clock_refresh_failed", exception.Message);
+        }
+        finally { _gate.Release(); }
+    }
 
     private async Task SelectAndDisplayAsync(bool advance, CancellationToken cancellationToken)
     {
@@ -441,6 +472,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
         }
         if (!SystemParametersInfo(SpiSetDesktopWallpaper, 0, outputPath, SpifUpdateIniFile | SpifSendChange))
             throw new InvalidOperationException($"Windows rejected the wallpaper change ({Marshal.GetLastWin32Error()}).");
+        _lastRenderedSourcePath = sourcePath;
+        _lastRenderedMetadata = metadata;
         return outputPath;
     }
 
@@ -448,9 +481,16 @@ public sealed class WindowsWallpaperService : IWallpaperService
         WallpaperConfiguration settings, LocationOverlay? location, CalendarConfiguration calendarSettings,
         ResidentCalendarSnapshot calendar)
     {
-        var captureTop = 36d;
+        var captureTop = height - 150d;
+        var calendarTop = 28d;
         if (calendarSettings.Enabled && calendarSettings.ShowOnWallpaper)
-            captureTop = DrawCalendarOverlay(drawing, width, calendar);
+        {
+            calendarTop = DrawCurrentDateAndClock(drawing, width, settings);
+            drawing.PushClip(new RectangleGeometry(new Rect(0, calendarTop, width,
+                Math.Max(0, captureTop - calendarTop - 20))));
+            DrawCalendarOverlay(drawing, width, calendar, calendarTop);
+            drawing.Pop();
+        }
         if (settings.ShowCaptureDate)
         {
             string date, time;
@@ -458,16 +498,18 @@ public sealed class WindowsWallpaperService : IWallpaperService
             catch (FormatException) { date = metadata.TakenAt.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture); }
             try { time = metadata.TakenAt.ToString(settings.TimeFormat, CultureInfo.CurrentCulture); }
             catch (FormatException) { time = metadata.TakenAt.ToString("h:mm tt", CultureInfo.CurrentCulture); }
-            DrawShadowedText(drawing, $"{metadata.TakenAt:dddd}\n{date}\n{time}", width - 48, captureTop, 48, TextAlignment.Right);
+            DrawShadowedText(drawing, $"PHOTO TAKEN  {metadata.TakenAt:dddd}\n{date}\n{time}",
+                width - 48, captureTop, 24, TextAlignment.Right);
         }
 
         if (settings.ShowDescription && !string.IsNullOrWhiteSpace(metadata.Description))
-            DrawDescription(drawing, metadata.Description, width, height, location is not null);
+            DrawDescription(drawing, metadata.Description, width, height,
+                location is not null || settings.ShowCaptureDate);
 
         if (location is null) return;
         const double mapSize = 300;
         var mapLeft = width - mapSize - 48;
-        var mapTop = height - mapSize - 112;
+        var mapTop = captureTop - mapSize - 70;
         var mapRect = new Rect(mapLeft, mapTop, mapSize, mapSize);
         drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(205, 245, 245, 245)),
             new Pen(new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), 3), mapRect, 8, 8);
@@ -517,15 +559,27 @@ public sealed class WindowsWallpaperService : IWallpaperService
         drawing.DrawEllipse(pinBrush, null, new Point(pinX, pinY - 30), 16, 16);
         drawing.DrawEllipse(Brushes.White, null, new Point(pinX, pinY - 30), 6, 6);
         DrawOutlinedSmallText(drawing, "© OpenStreetMap contributors", mapLeft + 8, mapTop + mapSize - 24);
-        DrawShadowedText(drawing, location.DisplayName, width - 48, height - 88, 35, TextAlignment.Right);
+        DrawShadowedText(drawing, location.DisplayName, width - 48, captureTop - 52, 30, TextAlignment.Right);
     }
 
-    private static double DrawCalendarOverlay(DrawingContext drawing, int width, ResidentCalendarSnapshot snapshot)
+    private static double DrawCurrentDateAndClock(DrawingContext drawing, int width, WallpaperConfiguration settings)
+    {
+        var now = DateTime.Now;
+        string date, time;
+        try { date = now.ToString(settings.DateFormat, CultureInfo.CurrentCulture); }
+        catch (FormatException) { date = now.ToString("dd MMMM yyyy", CultureInfo.CurrentCulture); }
+        try { time = now.ToString(settings.TimeFormat, CultureInfo.CurrentCulture); }
+        catch (FormatException) { time = now.ToString("h:mm tt", CultureInfo.CurrentCulture); }
+        DrawShadowedText(drawing, $"{now:dddd}\n{date}\n{time}", width - 48, 28, 48, TextAlignment.Right);
+        return 224;
+    }
+
+    private static double DrawCalendarOverlay(DrawingContext drawing, int width, ResidentCalendarSnapshot snapshot,
+        double top)
     {
         var today = DateTime.Today;
         var monthStart = new DateTime(today.Year, today.Month, 1);
         const double right = 48;
-        const double top = 28;
         const double cellWidth = 46;
         const double cellHeight = 37;
         const double gridWidth = cellWidth * 7;
@@ -535,9 +589,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
         var regular = new Typeface(family, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
         var bold = new Typeface(family, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-        DrawShadowedText(drawing, monthStart.ToString("MMMM yyyy", CultureInfo.CurrentCulture).ToUpperInvariant(),
-            width - right, top, 27, TextAlignment.Right);
-        var y = top + 42;
+        var y = top;
         var headings = new[] { "M", "T", "W", "T", "F", "S", "S" };
         for (var column = 0; column < 7; column++)
             DrawCalendarText(drawing, headings[column], regular, 17,
@@ -565,12 +617,15 @@ public sealed class WindowsWallpaperService : IWallpaperService
         }
 
         y += 42 * cellHeight / 6 + 8;
+        DrawCalendarText(drawing, "TODAY", bold, 19,
+            new Point(width - right, y), TextAlignment.Right, 1);
+        y += 27;
         var todayEvents = snapshot.Events.Where(item => CalendarOccursOn(item, DateOnly.FromDateTime(today)))
-            .Take(4).ToArray();
+            .OrderBy(item => item.StartsAt).Take(3).ToArray();
         foreach (var item in todayEvents)
         {
             var time = item.IsAllDay ? "ALL DAY" : item.StartsAt.LocalDateTime.ToString("h:mm tt", CultureInfo.CurrentCulture);
-            var title = item.Title.Length > 30 ? item.Title[..29] + "..." : item.Title;
+            var title = ShortCalendarTitle(item.Title, 29);
             DrawCalendarText(drawing, $"{time}  {title}", regular, 19,
                 new Point(width - right, y), TextAlignment.Right, 1);
             y += 27;
@@ -581,8 +636,33 @@ public sealed class WindowsWallpaperService : IWallpaperService
                 new Point(width - right, y), TextAlignment.Right, .75);
             y += 27;
         }
+
+        y += 10;
+        DrawCalendarText(drawing, "NEXT 7 DAYS", bold, 19,
+            new Point(width - right, y), TextAlignment.Right, 1);
+        y += 27;
+        var tomorrow = DateOnly.FromDateTime(today.AddDays(1));
+        var lastDay = tomorrow.AddDays(6);
+        var upcoming = snapshot.Events
+            .Where(item => CalendarOccursBetween(item, tomorrow, lastDay))
+            .OrderBy(item => item.StartsAt).Take(5).ToArray();
+        foreach (var item in upcoming)
+        {
+            var localStart = item.StartsAt.LocalDateTime;
+            var when = item.IsAllDay ? localStart.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  ALL DAY"
+                : localStart.ToString("ddd d MMM  h:mm tt", CultureInfo.CurrentCulture);
+            DrawCalendarText(drawing, $"{when}  {ShortCalendarTitle(item.Title, 22)}", regular, 18,
+                new Point(width - right, y), TextAlignment.Right, 1);
+            y += 25;
+        }
+        if (upcoming.Length == 0)
+            DrawCalendarText(drawing, "No upcoming events", regular, 18,
+                new Point(width - right, y), TextAlignment.Right, .75);
         return y + 14;
     }
+
+    private static string ShortCalendarTitle(string title, int maximumLength) =>
+        title.Length > maximumLength ? title[..(maximumLength - 1)] + "..." : title;
 
     private static void DrawCalendarText(DrawingContext drawing, string content, Typeface typeface,
         double fontSize, Point origin, TextAlignment alignment, double opacity)
@@ -612,6 +692,14 @@ public sealed class WindowsWallpaperService : IWallpaperService
         return item.IsAllDay ? day >= start && day < end : day >= start && day <= end;
     }
 
+    private static bool CalendarOccursBetween(ResidentCalendarEvent item, DateOnly from, DateOnly through)
+    {
+        var start = DateOnly.FromDateTime(item.StartsAt.LocalDateTime);
+        var end = DateOnly.FromDateTime(item.EndsAt.LocalDateTime);
+        if (item.IsAllDay) end = end.AddDays(-1);
+        return start <= through && end >= from;
+    }
+
     private static void DrawDescription(DrawingContext drawing, string description, int width, int height,
         bool mapVisible)
     {
@@ -630,7 +718,7 @@ public sealed class WindowsWallpaperService : IWallpaperService
             Trimming = TextTrimming.None
         };
         var text = Make(Brushes.White);
-        const double taskbarSafeBottom = 96;
+        const double taskbarSafeBottom = 58;
         var maximumHeight = Math.Max(160, height - taskbarSafeBottom - 48);
         while (text.Height > maximumHeight && fontSize > 12)
         {
@@ -874,6 +962,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _rescanTimer = null;
         _availabilityTimer?.Dispose();
         _availabilityTimer = null;
+        _clockTimer?.Dispose();
+        _clockTimer = null;
     }
 
     public ValueTask DisposeAsync()

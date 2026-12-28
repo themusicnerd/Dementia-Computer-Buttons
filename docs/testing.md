@@ -397,3 +397,29 @@ option was added. The final 68,780,032-byte MSI has SHA-256
 The package built successfully. A silent local upgrade could not remove the
 existing machine-wide 0.1.16 installation without an Administrator token, so
 the published 0.1.17 application was run directly for the live test instead.
+
+## 2026-12-28 live wallpaper clock layout
+
+Version 0.1.18 separates current information from photo metadata. The current
+day, date and digital clock are shown above the top-right calendar. The photo
+capture day, date and time use a half-sized 24-point treatment in the
+bottom-right. The description is constrained to the left-hand region so it
+cannot run beneath the photo metadata, map or location area.
+
+The real Google Photos image and live Google Calendar were rendered at
+1920 x 1080 and visually inspected. At 11:59 AM every element occupied its
+intended region. At precisely 12:00 PM the cached wallpaper file was redrawn and
+the clock changed to 12:00 PM. No Google Photos fetch was required for this
+minute update. The application remained responsive.
+
+The final layout removes the redundant month-and-year heading above the grid.
+It adds bounded TODAY and NEXT 7 DAYS sections below the grid. A clipping region
+ends above the photo metadata, guaranteeing that a long event list cannot draw
+over the bottom-right photo-taken block. The real wallpaper was rendered again
+at 1920 x 1080: the caption and photo metadata sat closer to the taskbar with a
+58-pixel safety margin, remained horizontally separate, and all calendar areas
+were unobstructed.
+
+The final Release build completed with zero warnings and all 94 automated tests
+passed. The 68,771,840-byte version 0.1.18 MSI has SHA-256
+`6CF36B6E5120A2E923960C16D657D7E9F2C42B17DF586C55F003AD86CE2A021B`.

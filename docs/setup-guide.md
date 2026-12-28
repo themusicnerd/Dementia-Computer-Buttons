@@ -20,10 +20,13 @@ store it securely.
 7. Paste the full HTTPS address into Secret iCal URL, then save settings.
 8. Choose Refresh now. The status line reports the last successful refresh.
 
-The feed is read-only and refreshes every 15 minutes by default. The month,
-today's appointments and the current day circle appear in the top-right of the
-photo wallpaper, above the photo capture date. The same calendar can also be
-shown on the clock and blackout screen.
+The feed is read-only and refreshes every 15 minutes by default. The current
+date and live digital clock appear above the month grid in the top-right.
+Sections for today's appointments and the next seven days appear below the
+grid, and the current day is circled. The
+clock is redrawn locally once per minute without downloading the album again.
+The smaller photo capture date remains in the bottom-right. The same calendar
+can also be shown on the clock and blackout screen.
 
 Treat the secret iCal URL like a password. Anyone who has it can read the
 calendar. Google lets you reset the URL if it is accidentally shared.
