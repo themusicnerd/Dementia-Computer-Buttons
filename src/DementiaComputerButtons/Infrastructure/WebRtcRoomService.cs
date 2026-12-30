@@ -7,6 +7,8 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace DementiaComputerButtons.Infrastructure;
 
+public sealed record CallCamera(string Id, string Name);
+
 public sealed class WebRtcRoomService(IConfigurationService configuration, ILoggingService logging)
 {
     private const string Page = "https://family-call.example/index.html";
@@ -24,6 +26,18 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
 
     public WebView2 View { get; } = new();
     public event EventHandler<string>? StateChanged;
+    public event EventHandler<IReadOnlyList<CallCamera>>? CamerasChanged;
+    public event EventHandler<string>? CameraStatusChanged;
+
+    public Task RefreshCamerasAsync() => View.Dispatcher.InvokeAsync(() =>
+    {
+        if (_core is null)
+        {
+            CameraStatusChanged?.Invoke(this, "Enable and connect family calling, then refresh cameras.");
+            return;
+        }
+        Post(new { action = "cameras" });
+    }).Task;
 
     public async Task ConfigureAsync()
     {
@@ -138,7 +152,8 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
                 Post(new { action = "connect", url = _pairedAccess?.ServerUrl ?? settings.WebRtcServerUrl,
                     token = _pairedAccess?.ParticipantToken ?? settings.WebRtcRoomToken,
                     recordingEnabled = settings.WebRtcRecordingEnabled, autoRecord = settings.WebRtcAutoRecord,
-                    familyMode = settings.WebRtcFamilyMode, personName = settings.LocalPersonName });
+                    familyMode = settings.WebRtcFamilyMode, personName = settings.LocalPersonName,
+                    cameraId = settings.WebRtcCameraId });
             return;
         }
 
@@ -147,6 +162,7 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
             _ready = true;
             _retry?.Stop();
             logging.Information("family_room_ready", FamilyCallPairing.IsPaired ? "paired" : "manual token");
+            Post(new { action = "cameras" });
         }
         if (state is "offline" or "failed") _ready = false;
         if (state is "offline" or "failed") _recordingId = _recordingPath = null;
@@ -178,7 +194,8 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
     public Task StartAsync(bool invite, string? identity = null) => View.Dispatcher.InvokeAsync(() =>
     {
         if (!_ready) throw new InvalidOperationException("The family call room is offline.");
-        Post(new { action = invite ? "invite" : "start", identity });
+        Post(new { action = invite ? "invite" : "start", identity,
+            cameraId = configuration.Current.ResidentPlatform.WebRtcCameraId });
         _timeout ??= CreateTimeout();
         _timeout.Stop();
         _timeout.Start();
@@ -211,6 +228,23 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
     {
         using var document = JsonDocument.Parse(json);
         var message = document.RootElement;
+        if (message.ValueKind == JsonValueKind.Object && message.TryGetProperty("kind", out var cameraKind))
+        {
+            if (cameraKind.GetString() == "cameras")
+            {
+                var cameras = message.GetProperty("devices").EnumerateArray()
+                    .Select(device => new CallCamera(device.GetProperty("id").GetString() ?? "",
+                        device.GetProperty("name").GetString() ?? "Camera")).ToArray();
+                CamerasChanged?.Invoke(this, cameras);
+                CameraStatusChanged?.Invoke(this, cameras.Length == 0 ? "No cameras detected." : "Choose a camera and save settings.");
+                return;
+            }
+            if (cameraKind.GetString() == "camera-error")
+            {
+                CameraStatusChanged?.Invoke(this, "Camera unavailable. Reconnect it or choose another camera.");
+                return;
+            }
+        }
         if (message.ValueKind == JsonValueKind.String)
         {
             Receive(message.GetString()!);

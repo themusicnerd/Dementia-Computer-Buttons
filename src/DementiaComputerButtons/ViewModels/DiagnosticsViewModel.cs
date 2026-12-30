@@ -190,6 +190,18 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _calendar = calendar;
         _webPanel = webPanel;
         _webRtc = webRtc;
+        RefreshCallCamerasCommand = new AsyncRelayCommand(() => _webRtc.RefreshCamerasAsync());
+        _webRtc.CamerasChanged += (_, cameras) => OnUi(() =>
+        {
+            var selected = SelectedCallCameraId;
+            CallCameras.Clear();
+            CallCameras.Add(new("", "Windows default camera"));
+            foreach (var camera in cameras) CallCameras.Add(camera);
+            if (!CallCameras.Any(camera => camera.Id == selected))
+                CallCameras.Add(new(selected, "Saved camera (currently unavailable)"));
+            SelectedCallCameraId = selected;
+        });
+        _webRtc.CameraStatusChanged += (_, status) => OnUi(() => CallCameraStatus = status);
         _webRtc.StateChanged += (_, state) =>
         {
             var status = state switch
@@ -340,6 +352,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public ObservableCollection<AudioOutputDevice> AudioOutputDevices { get; } = [];
     public ObservableCollection<AudioOutputDevice> AudioInputDevices { get; } = [];
     public ObservableCollection<ManagedApplication> Applications { get; } = [];
+    public ObservableCollection<CallCamera> CallCameras { get; } = [new("", "Windows default camera")];
+    private string _selectedCallCameraId = string.Empty;
+    private string _callCameraStatus = "Connect family calling to list cameras.";
+    public string SelectedCallCameraId { get => _selectedCallCameraId; set => Set(ref _selectedCallCameraId, value); }
+    public string CallCameraStatus { get => _callCameraStatus; private set => Set(ref _callCameraStatus, value); }
+    public ICommand RefreshCallCamerasCommand { get; }
     public ICommand SetRgb1Command { get; }
     public ICommand SetRgb2Command { get; }
     public ICommand MatrixClearCommand { get; }
@@ -805,6 +823,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             family.WebRtcCallingEnabled = WebRtcEnabled;
             family.AutoAnswerTrustedCaregivers = WebRtcAutoAnswer;
             family.WebRtcRecordingEnabled = WebRtcRecordingEnabled;
+            family.WebRtcCameraId = SelectedCallCameraId ?? string.Empty;
             family.WebRtcAutoRecord = WebRtcAutoRecord;
             family.WebRtcFamilyMode = WebRtcFamilyMode;
             family.LocalPersonName = LocalPersonName.Trim();
@@ -1014,6 +1033,9 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         WebRtcEnabled = settings.ResidentPlatform.WebRtcCallingEnabled;
         WebRtcAutoAnswer = settings.ResidentPlatform.AutoAnswerTrustedCaregivers;
         WebRtcRecordingEnabled = settings.ResidentPlatform.WebRtcRecordingEnabled;
+        SelectedCallCameraId = settings.ResidentPlatform.WebRtcCameraId ?? string.Empty;
+        if (!CallCameras.Any(camera => camera.Id == SelectedCallCameraId))
+            CallCameras.Add(new(SelectedCallCameraId, "Saved camera"));
         WebRtcAutoRecord = settings.ResidentPlatform.WebRtcAutoRecord;
         WebRtcFamilyMode = settings.ResidentPlatform.WebRtcFamilyMode;
         LocalPersonName = settings.ResidentPlatform.LocalPersonName ?? string.Empty;

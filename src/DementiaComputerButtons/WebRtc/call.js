@@ -6,6 +6,7 @@ const status = element('status');
 let room;
 let active = false;
 let cameraStarted = false;
+let selectedCameraId = '';
 let selfTrack;
 let ignored = false;
 let waiting = false;
@@ -372,7 +373,15 @@ function sendInvitation(code) {
 
 async function dispatch(command) {
     try {
+        if (command.action === 'cameras') {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            host?.postMessage({ kind: 'cameras', devices: devices.filter(device => device.kind === 'videoinput')
+                .map((device, index) => ({ id: device.deviceId, name: device.label || 'Camera ' + (index + 1) })) });
+            return;
+        }
+        if (command.action === 'invite' || command.action === 'start') selectedCameraId = command.cameraId ?? selectedCameraId;
         if (command.action === 'connect') {
+            selectedCameraId = command.cameraId || '';
             familyMode = command.familyMode;
             personName = command.personName || '';
             autoRecord = command.recordingEnabled && command.autoRecord && !familyMode;
@@ -409,16 +418,19 @@ async function setCamera(enabled) {
     const current = room;
     element('camera').disabled = true;
     try {
-        const publication = await current.localParticipant.setCameraEnabled(enabled);
+        const publication = await current.localParticipant.setCameraEnabled(enabled,
+            selectedCameraId ? { deviceId: { exact: selectedCameraId } } : undefined);
         if (room !== current || !active) {
             await current.localParticipant.setCameraEnabled(false);
             return;
         }
         element('camera').textContent = enabled ? 'Turn camera off' : 'Turn camera on';
         showSelfView(enabled ? publication?.track : undefined);
+        if (host) dispatch({ action: 'cameras' });
         status.textContent = '';
     } catch {
         status.textContent = 'Camera unavailable';
+        host?.postMessage({ kind: 'camera-error' });
     } finally {
         element('camera').disabled = false;
     }

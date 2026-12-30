@@ -198,11 +198,11 @@
                   <TextBlock Text="Choose short-press and hold actions separately for each person." FontWeight="SemiBold" TextWrapping="Wrap" />
                   <DockPanel Margin="4">
                     <TextBox Text="{Binding AdrianDisplayName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
-                    <ComboBox Width="80" SelectedValue="{Binding AdrianCallMethod}" SelectedValuePath="Content">
-                      <ComboBoxItem Content="None" />
-                      <ComboBoxItem Content="Zoom" />
-                      <ComboBoxItem Content="SIP" />
-                      <ComboBoxItem Content="WebRTC" />
+                    <ComboBox Width="90" SelectedValue="{Binding AdrianCallMethod}" SelectedValuePath="Tag">
+                      <ComboBoxItem Content="None" Tag="None" />
+                      <ComboBoxItem Content="Zoom" Tag="Zoom" />
+                      <ComboBoxItem Content="SIP" Tag="SIP" />
+                      <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
                     </ComboBox>
                     <TextBox Text="{Binding AdrianCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
@@ -229,11 +229,11 @@
                   </DockPanel>
                   <DockPanel Margin="4">
                     <TextBox Text="{Binding YvonneDisplayName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
-                    <ComboBox Width="80" SelectedValue="{Binding YvonneCallMethod}" SelectedValuePath="Content">
-                      <ComboBoxItem Content="None" />
-                      <ComboBoxItem Content="Zoom" />
-                      <ComboBoxItem Content="SIP" />
-                      <ComboBoxItem Content="WebRTC" />
+                    <ComboBox Width="90" SelectedValue="{Binding YvonneCallMethod}" SelectedValuePath="Tag">
+                      <ComboBoxItem Content="None" Tag="None" />
+                      <ComboBoxItem Content="Zoom" Tag="Zoom" />
+                      <ComboBoxItem Content="SIP" Tag="SIP" />
+                      <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
                     </ComboBox>
                     <TextBox Text="{Binding YvonneCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
@@ -273,6 +273,13 @@
                   <DockPanel Margin="4"><TextBlock Text="Pairing link" Width="125"/><Button x:Name="PairFamilyButton" Content="Pair this PC" Click="PairFamily_Click" DockPanel.Dock="Right"/><PasswordBox x:Name="FamilyPairingLink" ToolTip="Paste this computer's private pairing link. The app renews room access automatically."/></DockPanel>
                   <DockPanel Margin="4"><TextBlock Text="Your room token" Width="125"/><PasswordBox x:Name="FamilyRoomToken" PasswordChanged="FamilyRoomToken_Changed" ToolTip="Use the token for this computer's identity. Leave blank to keep the saved token."/></DockPanel>
                   <TextBlock Text="{Binding WebRtcConnectionStatus}" Margin="4" TextWrapping="Wrap" />
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Call camera" Width="125" />
+                    <Button Content="Refresh cameras" Command="{Binding RefreshCallCamerasCommand}" DockPanel.Dock="Right" />
+                    <ComboBox ItemsSource="{Binding CallCameras}" DisplayMemberPath="Name" SelectedValuePath="Id"
+                              SelectedValue="{Binding SelectedCallCameraId}" MinWidth="170" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding CallCameraStatus}" Margin="4" TextWrapping="Wrap" />
                   <Button Content="Open call history" Click="OpenCallHistory_Click" HorizontalAlignment="Left" />
                   <TextBlock Text="Incoming Zoom invitations are detected from Zoom's accessible Accept and Decline controls. Either person button answers; Stop declines." Foreground="#52606D" TextWrapping="Wrap" Margin="4" />
                 </StackPanel>
