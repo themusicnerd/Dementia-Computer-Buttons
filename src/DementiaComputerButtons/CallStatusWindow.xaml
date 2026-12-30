@@ -23,8 +23,8 @@
             </StackPanel>
         </Border>
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10,18">
-            <Button x:Name="AnswerButton" Content="ANSWER" Click="Answer_Click" Background="#16883D" Foreground="White" FontSize="34" FontWeight="Bold" Padding="45,22" Margin="12"/>
-            <Button Content="STOP / END" Click="End_Click" Background="#C62828" Foreground="White" FontSize="34" FontWeight="Bold" Padding="45,22" Margin="12"/>
+            <Button x:Name="AnswerButton" Content="Answer" Click="Answer_Click" Background="#16883D" Foreground="White" FontSize="34" FontWeight="Bold" Padding="45,22" Margin="12"/>
+            <Button Content="Stop / End" Click="End_Click" Background="#C62828" Foreground="White" FontSize="34" FontWeight="Bold" Padding="45,22" Margin="12"/>
         </StackPanel>
       </Grid>
       <ContentControl x:Name="RealtimeContent" Visibility="Collapsed"
