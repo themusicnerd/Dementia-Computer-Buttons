@@ -324,6 +324,7 @@ async function startCall() {
         return;
     }
     active = true;
+    element('leave').hidden = false;
     element('camera').hidden = false;
     if (host && directPeer && invitedBy) {
         await sendInvitation(4);
@@ -343,6 +344,7 @@ async function stopCall() {
     invitedBy = undefined;
     autoRecordStarted = false;
     active = false;
+    element('leave').hidden = true;
     cameraStarted = false;
     showSelfView();
     ignored = true;
@@ -413,6 +415,7 @@ async function dispatch(command) {
 }
 
 element('sound').onclick = () => room?.startAudio().catch(() => {});
+element('leave').onclick = () => host ? stopCall() : room?.disconnect();
 async function setCamera(enabled) {
     if (!room || !active) return;
     const current = room;
@@ -460,5 +463,4 @@ if (host) {
             form.hidden = false;
         }
     });
-    element('leave').onclick = () => room?.disconnect();
 }

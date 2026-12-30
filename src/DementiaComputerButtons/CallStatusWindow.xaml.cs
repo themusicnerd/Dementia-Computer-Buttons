@@ -32,7 +32,7 @@ public partial class CallStatusWindow : Window
         _current = call;
         var showVideo = call.Method == "WebRTC" && call.Status == CallStatus.Connected;
         RealtimeContent.Visibility = showVideo ? Visibility.Visible : Visibility.Collapsed;
-        PhotoPanel.Visibility = showVideo ? Visibility.Collapsed : Visibility.Visible;
+        CallDetailsPanel.Visibility = showVideo ? Visibility.Collapsed : Visibility.Visible;
         if (call.Status is CallStatus.Idle) { _meterTimer.Stop(); Hide(); return; }
         NameText.Text = string.IsNullOrWhiteSpace(call.DisplayName) ? "CALL" : call.DisplayName.ToUpperInvariant();
         InitialText.Text = NameText.Text[..1];
@@ -50,7 +50,7 @@ public partial class CallStatusWindow : Window
         AnswerButton.Visibility = call.Status == CallStatus.Incoming ? Visibility.Visible : Visibility.Collapsed;
         ContactPhoto.Source = LoadPhoto(call.PhotoPath);
         UpdateLiveDetails();
-        if (call.Status is CallStatus.Incoming or CallStatus.Calling or CallStatus.Ringing or CallStatus.Connecting or CallStatus.Connected)
+        if (!showVideo && call.Status is (CallStatus.Incoming or CallStatus.Calling or CallStatus.Ringing or CallStatus.Connecting or CallStatus.Connected))
             _meterTimer.Start();
         else _meterTimer.Stop();
         if (!IsVisible) Show();
