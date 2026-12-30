@@ -9,6 +9,7 @@
       height: calc(100dvh - 2rem); display: flex; flex-direction: column; overflow: hidden; }
     button, input { font: inherit; padding: .65rem; }
     button { background: #fee08b; color: #101820; border-radius: .5rem; }
+    #leave { background: #c62828; color: white; font-weight: bold; min-width: 180px; }
     label { display: block; margin: .5rem 0; }
     input { width: min(28rem, 80vw); }
     #tracks { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
@@ -32,17 +33,16 @@
   <form id="join" hidden>
     <label>LiveKit server <input id="server" required></label>
     <label>Room access token <input id="token" type="password" required autocomplete="off"></label>
-    <button>Call / join</button>
+    <button>Call / Join</button>
   </form>
   <div id="self-view" class="person" hidden><span class="person-name">You</span></div>
-  <div id="call-controls">
-    <button id="leave" hidden>Leave call</button>
-    <button id="camera" hidden>Turn camera on</button>
-    <button id="sound" hidden>Enable sound</button>
-    <button id="record" hidden>Start recording</button>
-  </div>
   <p id="status" role="status"></p>
   <p id="recording" role="status" hidden></p>
   <div id="tracks"></div>
+  <div id="call-controls">
+    <button id="sound" hidden>Enable Sound</button>
+    <button id="record" hidden>Start Recording</button>
+    <button id="leave" hidden>Leave Call</button>
+  </div>
 </body>
 </html>

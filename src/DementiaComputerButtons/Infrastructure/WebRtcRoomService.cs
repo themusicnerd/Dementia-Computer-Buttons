@@ -190,7 +190,7 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
     {
         var access = await FamilyCallPairing.PairAsync(link.Trim());
         _connection = null;
-        return (access.ServerUrl, access.Name, access.Identity != "resident");
+        return (access.ServerUrl, access.Name, access.Identity is not ("les" or "resident"));
     }
 
     public Task StartAsync(bool invite, string? identity = null) => View.Dispatcher.InvokeAsync(() =>

@@ -47,7 +47,7 @@ protected by Windows for the signed-in user and stays outside settings exports.
 Use the same Windows account that will normally run this app.
 
 Use the exact LiveKit identity for each contact you want to call directly.
-Use `resident` for Les, `yvonne` for Yvonne and `adrian` for Adrian. For the
+Use `les` for Les, `yvonne` for Yvonne and `adrian` for Adrian. For the
 one-time service setup and link generation, see tools/livekit-token-service/README.md
 in the source repository.
 
@@ -58,7 +58,7 @@ an existing API key and select Generate token.
 
 The pilot uses a private LiveKit Cloud room. Create a room with an opaque name
 and issue separate room-scoped join tokens for Les and each family member.
-Use the identity `resident` for Les. Keep the LiveKit API secret in the Cloud
+Use the identity `les` for Les. Keep the LiveKit API secret in the Cloud
 project or token service. The app takes only the project WSS URL and a resident
 join token. Treat join tokens as passwords. Settings exports include the saved
 resident token.

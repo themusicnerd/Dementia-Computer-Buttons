@@ -180,7 +180,7 @@ async function startRecording() {
     signalRecording(true);
     element('recording').textContent = 'Recording audio';
     element('recording').hidden = false;
-    element('record').textContent = 'Stop recording';
+    element('record').textContent = 'Stop Recording';
 }
 
 function stopRecording() {
@@ -188,7 +188,7 @@ function stopRecording() {
     recorder.stop();
     signalRecording(false);
     element('record').disabled = true;
-    element('record').textContent = 'Start recording';
+    element('record').textContent = 'Start Recording';
     element('recording').hidden = true;
 }
 
@@ -244,7 +244,7 @@ async function connect(url, token) {
             host.postMessage({ kind: 'transcript', speaker: reader.info.attributes['dcb.speaker'] || 'Family', text });
     });
     room.on(RoomEvent.DataReceived, (data, participant, _, topic) => {
-        if (topic !== historyTopic || participant?.identity !== 'resident') return;
+        if (topic !== historyTopic || !['les', 'resident'].includes(participant?.identity)) return;
         element('recording').textContent = 'Call audio is being recorded';
         element('recording').hidden = data[0] !== 1;
     });
@@ -302,7 +302,6 @@ async function connect(url, token) {
         element('tracks').replaceChildren();
         tiles.clear();
         element('leave').hidden = true;
-        element('camera').hidden = true;
         element('join').hidden = Boolean(host);
         status.textContent = 'Disconnected';
         report('offline');
@@ -339,7 +338,6 @@ async function startCall() {
     }
     active = true;
     element('leave').hidden = false;
-    element('camera').hidden = false;
     if (host && directPeer && invitedBy) {
         await sendInvitation(4);
         invitedBy = undefined;
@@ -363,8 +361,6 @@ async function stopCall() {
     cameraStarted = false;
     showSelfView();
     ignored = true;
-    element('camera').hidden = true;
-    element('camera').textContent = 'Turn camera on';
     stopRecording();
     if (room) {
         subscribe(false);
@@ -441,7 +437,6 @@ element('leave').onclick = () => host ? stopCall() : room?.disconnect();
 async function setCamera(enabled) {
     if (!room || !active) return;
     const current = room;
-    element('camera').disabled = true;
     try {
         const publication = await current.localParticipant.setCameraEnabled(enabled,
             selectedCameraId ? { deviceId: { exact: selectedCameraId } } : undefined);
@@ -449,18 +444,14 @@ async function setCamera(enabled) {
             await current.localParticipant.setCameraEnabled(false);
             return;
         }
-        element('camera').textContent = enabled ? 'Turn camera off' : 'Turn camera on';
         showSelfView(enabled ? publication?.track : undefined);
         if (host) dispatch({ action: 'cameras' });
         status.textContent = '';
     } catch {
         status.textContent = 'Camera unavailable';
         host?.postMessage({ kind: 'camera-error' });
-    } finally {
-        element('camera').disabled = false;
     }
 }
-element('camera').onclick = () => setCamera(!room?.localParticipant.isCameraEnabled);
 
 if (host) {
     host.addEventListener('message', event => dispatch(event.data));
@@ -477,7 +468,6 @@ if (host) {
             await startCall();
             element('token').value = '';
             element('leave').hidden = false;
-            element('camera').hidden = false;
             status.textContent = 'In the family room';
         } catch {
             await room?.disconnect();

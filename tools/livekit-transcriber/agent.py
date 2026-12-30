@@ -35,7 +35,7 @@ async def transcribe(ctx: JobContext):
                             await ctx.room.local_participant.send_text(
                                 event.alternatives[0].text,
                                 topic="lk.transcription",
-                                destination_identities=["resident"],
+                                destination_identities=["les"],
                                 attributes={
                                     "lk.transcription_final": "true",
                                     "lk.transcribed_track_id": track.sid,
@@ -76,14 +76,14 @@ async def transcribe(ctx: JobContext):
     @ctx.room.on("participant_disconnected")
     def participant_disconnected(participant):
         nonlocal recording
-        if participant.identity == "resident":
+        if participant.identity in ("les", "resident"):
             recording = False
             stop_all()
 
     @ctx.room.on("data_received")
     def data_received(packet):
         nonlocal recording
-        if packet.topic != "dcb.recording" or not packet.participant or packet.participant.identity != "resident":
+        if packet.topic != "dcb.recording" or not packet.participant or packet.participant.identity not in ("les", "resident"):
             return
         recording = packet.data == b"\x01"
         if recording:

@@ -32,7 +32,7 @@ identities and names. Press Enter at the next identity prompt to finish.
 
 | Identity | Name | Role assigned by the app |
 |---|---|---|
-| `resident` | Les | Resident |
+| `les` | Les | Resident |
 | `yvonne` | Yvonne | Family |
 | `adrian` | Adrian | Family |
 
