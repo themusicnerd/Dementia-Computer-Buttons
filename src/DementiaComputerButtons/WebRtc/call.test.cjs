@@ -7,7 +7,7 @@ function client() {
     const elements = new Map();
     function node() {
         return { style: { setProperty() {} }, append() {}, remove() {}, insertBefore() {},
-            replaceChildren() {}, querySelector() {}, addEventListener() {} };
+            replaceChildren() {}, querySelector() {}, addEventListener() {}, setAttribute() {} };
     }
     const context = vm.createContext({
         window: { chrome: { webview: { postMessage() {}, addEventListener() {} } } },
@@ -46,4 +46,25 @@ test('a departed participant is removed even while their room tracks remain', ()
     `, context);
     assert.equal(context.removed, 1);
     assert.equal(vm.runInContext("tiles.size", context), 0);
+});
+
+test('HD and speech processing start enabled and can be changed live', async () => {
+    const context = client();
+    const restarted = [];
+    context.restart = async options => restarted.push(options);
+    await vm.runInContext(`
+        room = { localParticipant: { audioTrackPublications: new Map([['audio', {track:{restartTrack:restart}}]]),
+            videoTrackPublications: new Map([['video', {track:{restartTrack:restart}}]]) } };
+        active = true;
+        toggleQuality('speech');
+    `, context);
+    assert.equal(restarted[0].echoCancellation, false);
+    assert.equal(restarted[0].noiseSuppression, false);
+    assert.equal(restarted[0].autoGainControl, false);
+    assert.equal(vm.runInContext('hdVideo', context), true);
+    assert.equal(vm.runInContext('videoCaptureOptions().resolution.height', context), 720);
+    await vm.runInContext("toggleQuality('hd')", context);
+    assert.equal(restarted[1].resolution.height, 360);
+    await vm.runInContext("toggleQuality('hd')", context);
+    assert.equal(restarted[2].resolution.height, 720);
 });

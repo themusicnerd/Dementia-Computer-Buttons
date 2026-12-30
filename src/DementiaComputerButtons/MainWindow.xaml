@@ -280,6 +280,10 @@
                               SelectedValue="{Binding SelectedCallCameraId}" MinWidth="170" />
                   </DockPanel>
                   <TextBlock Text="{Binding CallCameraStatus}" Margin="4" TextWrapping="Wrap" />
+                  <TextBlock Text="Call Quality Defaults" FontWeight="SemiBold" Margin="4,8,4,2" />
+                  <CheckBox Content="Speech Processing (echo cancellation, noise suppression and automatic volume)" IsChecked="{Binding WebRtcSpeechProcessing}" Margin="4" />
+                  <CheckBox Content="HD Video (prefer 720p; adapts to the connection)" IsChecked="{Binding WebRtcHdVideo}" Margin="4" />
+                  <TextBlock Text="Save to use these defaults on new calls. Speech Processing and HD Video can also be switched during a call." Margin="4" TextWrapping="Wrap" />
                   <Button Content="Open call history" Click="OpenCallHistory_Click" HorizontalAlignment="Left" />
                   <TextBlock Text="Incoming Zoom invitations are detected from Zoom's accessible Accept and Decline controls. Either person button answers; Stop declines." Foreground="#52606D" TextWrapping="Wrap" Margin="4" />
                 </StackPanel>

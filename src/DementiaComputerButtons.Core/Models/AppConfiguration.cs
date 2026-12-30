@@ -81,6 +81,8 @@ public sealed class ResidentPlatformConfiguration
     public string WebRtcRoomToken { get; set; } = string.Empty;
     public bool WebRtcRecordingEnabled { get; set; }
     public string WebRtcCameraId { get; set; } = string.Empty;
+    public bool WebRtcSpeechProcessing { get; set; } = true;
+    public bool WebRtcHdVideo { get; set; } = true;
     public bool WebRtcAutoRecord { get; set; }
     public bool WebRtcFamilyMode { get; set; }
     public string LocalPersonName { get; set; } = string.Empty;

@@ -7,6 +7,65 @@ let room;
 let active = false;
 let cameraStarted = false;
 let selectedCameraId = '';
+let speechProcessing = true;
+let hdVideo = true;
+let qualityChanging = false;
+
+function audioCaptureOptions() {
+    return { echoCancellation: speechProcessing, noiseSuppression: speechProcessing,
+        autoGainControl: speechProcessing };
+}
+
+function videoCaptureOptions() {
+    return { ...(selectedCameraId ? { deviceId: { exact: selectedCameraId } } : {}),
+        resolution: hdVideo ? { width: 1280, height: 720, frameRate: 30 }
+            : { width: 640, height: 360, frameRate: 24 } };
+}
+
+function showQualityControls(visible) {
+    for (const [id, enabled, title] of [['speech', speechProcessing, 'Speech Processing'],
+        ['hd', hdVideo, 'HD Video']]) {
+        const button = element(id);
+        button.hidden = !visible;
+        button.textContent = title + (enabled ? ' On' : ' Off');
+        button.setAttribute('aria-pressed', String(enabled));
+    }
+}
+
+async function toggleQuality(kind) {
+    if (!active || !room || qualityChanging) return;
+    qualityChanging = true;
+    const currentRoom = room;
+    const oldSpeech = speechProcessing;
+    const oldHd = hdVideo;
+    if (kind === 'speech') speechProcessing = !speechProcessing;
+    else hdVideo = !hdVideo;
+    element('speech').disabled = element('hd').disabled = true;
+    try {
+        if (kind === 'speech') {
+            const publication = [...currentRoom.localParticipant.audioTrackPublications.values()]
+                .find(publication => publication.track);
+            if (publication) await publication.track.restartTrack(audioCaptureOptions());
+        } else {
+            const publication = [...currentRoom.localParticipant.videoTrackPublications.values()]
+                .find(publication => publication.track);
+            if (publication) await publication.track.restartTrack(videoCaptureOptions());
+        }
+        status.textContent = '';
+    } catch {
+        speechProcessing = oldSpeech;
+        hdVideo = oldHd;
+        status.textContent = 'Could Not Change Call Quality';
+    } finally {
+        if (!active || room !== currentRoom) {
+            for (const publication of currentRoom.localParticipant.trackPublications.values())
+                publication.track?.stop();
+        }
+        qualityChanging = false;
+        element('speech').disabled = element('hd').disabled = false;
+        showQualityControls(active);
+    }
+}
 let selfTrack;
 let ignored = false;
 let waiting = false;
@@ -296,6 +355,7 @@ async function connect(url, token) {
         stopRecording();
         operation++;
         active = false;
+        showQualityControls(false);
         cameraStarted = false;
         showSelfView();
         room = undefined;
@@ -330,13 +390,14 @@ async function startCall() {
         : [];
     current.localParticipant.setTrackSubscriptionPermissions(!directPeer,
         authorized.map(participantIdentity => ({ participantIdentity, allowAll: true })));
-    try { await current.localParticipant.setMicrophoneEnabled(true); }
+    try { await current.localParticipant.setMicrophoneEnabled(true, audioCaptureOptions()); }
     finally { preparing = false; }
     if (request !== operation || room !== current) {
         await current.localParticipant.setMicrophoneEnabled(false);
         return;
     }
     active = true;
+    showQualityControls(true);
     element('leave').hidden = false;
     if (host && directPeer && invitedBy) {
         await sendInvitation(4);
@@ -357,6 +418,7 @@ async function stopCall() {
     invitedBy = undefined;
     autoRecordStarted = false;
     active = false;
+    showQualityControls(false);
     element('leave').hidden = true;
     cameraStarted = false;
     showSelfView();
@@ -394,6 +456,10 @@ async function dispatch(command) {
             return;
         }
         if (command.action === 'invite' || command.action === 'start') selectedCameraId = command.cameraId ?? selectedCameraId;
+        if (['connect', 'invite', 'start'].includes(command.action)) {
+            speechProcessing = command.speechProcessing ?? speechProcessing;
+            hdVideo = command.hdVideo ?? hdVideo;
+        }
         if (command.action === 'connect') {
             selectedCameraId = command.cameraId || '';
             familyMode = command.familyMode;
@@ -433,13 +499,14 @@ async function dispatch(command) {
 }
 
 element('sound').onclick = () => room?.startAudio().catch(() => {});
+element('speech').onclick = () => toggleQuality('speech');
+element('hd').onclick = () => toggleQuality('hd');
 element('leave').onclick = () => host ? stopCall() : room?.disconnect();
 async function setCamera(enabled) {
     if (!room || !active) return;
     const current = room;
     try {
-        const publication = await current.localParticipant.setCameraEnabled(enabled,
-            selectedCameraId ? { deviceId: { exact: selectedCameraId } } : undefined);
+        const publication = await current.localParticipant.setCameraEnabled(enabled, videoCaptureOptions());
         if (room !== current || !active) {
             await current.localParticipant.setCameraEnabled(false);
             return;

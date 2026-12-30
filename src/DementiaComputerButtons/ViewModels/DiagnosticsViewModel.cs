@@ -493,6 +493,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public bool WebRtcEnabled { get; set; }
     public string WebRtcConnectionStatus { get; private set; } = "Family room is offline";
     public bool WebRtcAutoAnswer { get; set; }
+    public bool WebRtcSpeechProcessing { get; set; } = true;
+    public bool WebRtcHdVideo { get; set; } = true;
     public Task JoinFamilyCallAsync() => _calls.Current.Status == CallStatus.Incoming
         ? _calls.AnswerIncomingAsync()
         : _calls.JoinFamilyCallAsync();
@@ -824,6 +826,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             family.AutoAnswerTrustedCaregivers = WebRtcAutoAnswer;
             family.WebRtcRecordingEnabled = WebRtcRecordingEnabled;
             family.WebRtcCameraId = SelectedCallCameraId ?? string.Empty;
+            family.WebRtcSpeechProcessing = WebRtcSpeechProcessing;
+            family.WebRtcHdVideo = WebRtcHdVideo;
             family.WebRtcAutoRecord = WebRtcAutoRecord;
             family.WebRtcFamilyMode = WebRtcFamilyMode;
             family.LocalPersonName = LocalPersonName.Trim();
@@ -1034,6 +1038,10 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         WebRtcAutoAnswer = settings.ResidentPlatform.AutoAnswerTrustedCaregivers;
         WebRtcRecordingEnabled = settings.ResidentPlatform.WebRtcRecordingEnabled;
         SelectedCallCameraId = settings.ResidentPlatform.WebRtcCameraId ?? string.Empty;
+        WebRtcSpeechProcessing = settings.ResidentPlatform.WebRtcSpeechProcessing;
+        WebRtcHdVideo = settings.ResidentPlatform.WebRtcHdVideo;
+        PropertyChanged?.Invoke(this, new(nameof(WebRtcSpeechProcessing)));
+        PropertyChanged?.Invoke(this, new(nameof(WebRtcHdVideo)));
         if (!CallCameras.Any(camera => camera.Id == SelectedCallCameraId))
             CallCameras.Add(new(SelectedCallCameraId, "Saved camera"));
         WebRtcAutoRecord = settings.ResidentPlatform.WebRtcAutoRecord;

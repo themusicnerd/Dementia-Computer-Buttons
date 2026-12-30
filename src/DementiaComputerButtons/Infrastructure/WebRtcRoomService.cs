@@ -155,7 +155,8 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
                     token = _pairedAccess?.ParticipantToken ?? settings.WebRtcRoomToken,
                     recordingEnabled = settings.WebRtcRecordingEnabled, autoRecord = settings.WebRtcAutoRecord,
                     familyMode = settings.WebRtcFamilyMode, personName = settings.LocalPersonName,
-                    cameraId = settings.WebRtcCameraId });
+                    cameraId = settings.WebRtcCameraId, speechProcessing = settings.WebRtcSpeechProcessing,
+                    hdVideo = settings.WebRtcHdVideo });
             return;
         }
 
@@ -197,7 +198,9 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
     {
         if (!_ready) throw new InvalidOperationException("The family call room is offline.");
         Post(new { action = invite ? "invite" : "start", identity,
-            cameraId = configuration.Current.ResidentPlatform.WebRtcCameraId });
+            cameraId = configuration.Current.ResidentPlatform.WebRtcCameraId,
+            speechProcessing = configuration.Current.ResidentPlatform.WebRtcSpeechProcessing,
+            hdVideo = configuration.Current.ResidentPlatform.WebRtcHdVideo });
         _timeout ??= CreateTimeout();
         _timeout.Stop();
         _timeout.Start();
