@@ -28,6 +28,8 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
     public event EventHandler<string>? StateChanged;
     public event EventHandler<IReadOnlyList<CallCamera>>? CamerasChanged;
     public event EventHandler<string>? CameraStatusChanged;
+    public string ConnectedIdentity { get; private set; } = string.Empty;
+    public string? LastCallError { get; private set; }
 
     public Task RefreshCamerasAsync() => View.Dispatcher.InvokeAsync(() =>
     {
@@ -230,6 +232,18 @@ public sealed class WebRtcRoomService(IConfigurationService configuration, ILogg
         var message = document.RootElement;
         if (message.ValueKind == JsonValueKind.Object && message.TryGetProperty("kind", out var cameraKind))
         {
+            if (cameraKind.GetString() == "identity")
+            {
+                ConnectedIdentity = message.GetProperty("identity").GetString() ?? string.Empty;
+                StateChanged?.Invoke(this, "identity");
+                return;
+            }
+            if (cameraKind.GetString() == "call-error")
+            {
+                LastCallError = message.GetProperty("message").GetString();
+                StateChanged?.Invoke(this, "call-error");
+                return;
+            }
             if (cameraKind.GetString() == "cameras")
             {
                 var cameras = message.GetProperty("devices").EnumerateArray()

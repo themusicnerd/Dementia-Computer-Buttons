@@ -26,11 +26,12 @@ const audioSources = new Map();
 const historyTopic = 'dcb.recording';
 const invitationTopic = 'dcb.call';
 const tiles = new Map();
+const departed = new Set();
 
 function updateGallery() {
     const gallery = element('tracks');
     const guests = active && room ? people().filter(acceptsMediaFrom).filter(person =>
-        [...person.trackPublications.values()].some(publication => publication.track)) : [];
+        [...person.trackPublications.values()].some(publication => publication.track && !publication.isMuted)) : [];
     const identities = new Set(guests.map(person => person.identity));
     for (const [id, tile] of tiles) {
         if (!identities.has(id)) {
@@ -63,7 +64,7 @@ function updateGallery() {
 }
 
 function people() {
-    return [...room.remoteParticipants.values()].filter(participant => !participant.isAgent);
+    return [...room.remoteParticipants.values()].filter(participant => !participant.isAgent && !departed.has(participant.identity));
 }
 
 function talkingParticipants() {
@@ -212,6 +213,14 @@ async function connect(url, token) {
     room = new Room({ adaptiveStream: true });
     if (host) room.on(RoomEvent.DataReceived, (data, participant, _, topic) => {
         if (topic !== invitationTopic || !participant || participant.isAgent) return;
+        if (data[0] === 5) {
+            departed.add(participant.identity);
+            for (const publication of participant.trackPublications.values())
+                publication.track?.detach().forEach(node => node.remove());
+            updateParticipants();
+            return;
+        }
+        if ([1, 2, 4].includes(data[0])) departed.delete(participant.identity);
         if (data[0] === 0 && invitedBy === participant.identity && !active) {
             invitedBy = undefined;
             report('ended');
@@ -256,6 +265,7 @@ async function connect(url, token) {
         updateGallery();
     });
     room.on(RoomEvent.TrackPublished, (publication, participant) => {
+        departed.delete(participant.identity);
         if (active && acceptsMediaFrom(participant)) publication.setSubscribed(true);
         updateParticipants();
     });
@@ -263,6 +273,7 @@ async function connect(url, token) {
     room.on(RoomEvent.TrackMuted, updateParticipants);
     room.on(RoomEvent.TrackUnmuted, updateParticipants);
     room.on(RoomEvent.ParticipantConnected, participant => {
+        departed.delete(participant.identity);
         updateParticipants();
         if (host && !participant.isAgent) {
             stopRecording();
@@ -270,6 +281,7 @@ async function connect(url, token) {
         }
     });
     room.on(RoomEvent.ParticipantDisconnected, participant => {
+        departed.add(participant.identity);
         if (!active && invitedBy === participant.identity) {
             invitedBy = undefined;
             directPeer = undefined;
@@ -296,6 +308,8 @@ async function connect(url, token) {
         report('offline');
     });
     await room.connect(url, token, { autoSubscribe: false });
+    departed.clear();
+    host?.postMessage({ kind: 'identity', identity: room.localParticipant.identity });
 }
 
 function subscribe(enabled) {
@@ -337,6 +351,7 @@ async function startCall() {
 }
 
 async function stopCall() {
+    if (room && active) sendInvitation(5).catch(() => {});
     if (room && waiting) sendInvitation(0).catch(() => {});
     if (room && invitedBy && directPeer) sendInvitation(3).catch(() => {});
     operation++;
@@ -353,8 +368,9 @@ async function stopCall() {
     stopRecording();
     if (room) {
         subscribe(false);
-        await room.localParticipant.setMicrophoneEnabled(false);
-        await room.localParticipant.setCameraEnabled(false);
+        const localTracks = [...room.localParticipant.trackPublications.values()]
+            .map(publication => publication.track).filter(Boolean);
+        await Promise.all(localTracks.map(track => room.localParticipant.unpublishTrack(track, true)));
     }
     directPeer = undefined;
     element('tracks').replaceChildren();
@@ -369,7 +385,7 @@ function sendInvitation(code) {
     payload.set(name, 1);
     return room.localParticipant.publishData(payload, {
         reliable: true, topic: invitationTopic,
-        ...(directPeer ? { destinationIdentities: [directPeer] } : {})
+        ...(directPeer && code !== 5 ? { destinationIdentities: [directPeer] } : {})
     });
 }
 
@@ -393,6 +409,12 @@ async function dispatch(command) {
             updateParticipants();
         } else if (command.action === 'invite') {
             directPeer = command.identity || undefined;
+            if (directPeer && (!room.remoteParticipants.has(directPeer) || room.localParticipant.identity === directPeer)) {
+                host?.postMessage({ kind: 'call-error', message: 'Contact offline or identity mismatch. Check the identity shown on their computer.' });
+                directPeer = undefined;
+                report('ended');
+                return;
+            }
             if (!directPeer && talkingParticipants().length) await startCall();
             else {
                 waiting = true;

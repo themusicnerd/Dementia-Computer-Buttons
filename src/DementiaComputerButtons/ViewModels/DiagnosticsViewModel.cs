@@ -206,8 +206,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         {
             var status = state switch
             {
-                "ready" => FamilyCallPairing.IsPaired ? "Family room connected (automatic token renewal)"
-                    : "Family room is connected and ready",
+                "ready" or "identity" => $"Family room connected as {_webRtc.ConnectedIdentity}",
+                "call-error" => _webRtc.LastCallError,
                 "offline" => "Family room is offline",
                 "failed" => "Family room connection failed. Check the server URL, token and WebView2 runtime.",
                 _ => null
