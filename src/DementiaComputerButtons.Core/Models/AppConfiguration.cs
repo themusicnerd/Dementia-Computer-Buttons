@@ -77,6 +77,14 @@ public sealed class ResidentPlatformConfiguration
     public bool RemoteAssistanceEnabled { get; set; }
     public bool RequireResidentConfirmation { get; set; } = true;
     public bool WebRtcCallingEnabled { get; set; }
+    public string WebRtcServerUrl { get; set; } = string.Empty;
+    public string WebRtcRoomToken { get; set; } = string.Empty;
+    public bool WebRtcRecordingEnabled { get; set; }
+    public bool WebRtcAutoRecord { get; set; }
+    public bool WebRtcFamilyMode { get; set; }
+    public string LocalPersonName { get; set; } = string.Empty;
+    public string LocalComputerLabel { get; set; } = string.Empty;
+    public string WebRtcJoinPage { get; set; } = "https://meet.livekit.io/";
     public bool AutoAnswerTrustedCaregivers { get; set; }
     public int UsageRetentionDays { get; set; } = 365;
     public Dictionary<string, bool> AllowedCapabilities { get; set; } = new(StringComparer.OrdinalIgnoreCase)
@@ -172,6 +180,9 @@ public sealed class ContactCallConfiguration
     public string Method { get; set; } = "None";
     public string Target { get; set; } = string.Empty;
     public string ZoomTarget { get; set; } = string.Empty;
+    public string HoldMethod { get; set; } = "Zoom";
+    public string HoldSipTarget { get; set; } = string.Empty;
+    public string LiveKitIdentity { get; set; } = string.Empty;
     public string PhotoPath { get; set; } = string.Empty;
 }
 

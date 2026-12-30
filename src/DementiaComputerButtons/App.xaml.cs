@@ -115,7 +115,9 @@ public partial class App : WpfApplication
         }
         _host.Services.GetRequiredService<PanelLightingService>().Start();
         _host.Services.GetRequiredService<IWallpaperService>().Start();
-        _ = _host.Services.GetRequiredService<CallStatusWindow>();
+        var callWindow = _host.Services.GetRequiredService<CallStatusWindow>();
+        _ = new System.Windows.Interop.WindowInteropHelper(callWindow).EnsureHandle();
+        _ = _host.Services.GetRequiredService<WebRtcRoomService>().ConfigureAsync();
         displaySchedule.Start();
         volume.Refresh();
         startupVolumeRead = false;
@@ -213,6 +215,7 @@ public partial class App : WpfApplication
         services.AddSingleton<IVlcService, VlcService>();
         services.AddSingleton<IBrowserService, BrowserService>();
         services.AddSingleton<IZoomCallControl, ZoomCallControl>();
+        services.AddSingleton<WebRtcRoomService>();
         services.AddSingleton<ICallService, CallService>();
         services.AddSingleton<ZoomIncomingCallMonitor>();
         services.AddSingleton<IWindowsShellService, WindowsShellService>();

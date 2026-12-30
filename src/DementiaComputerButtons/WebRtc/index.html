@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Call</title>
+  <style>
+    body { background: #101820; color: white; font: 1.25rem system-ui; margin: 1rem;
+      height: calc(100dvh - 2rem); display: flex; flex-direction: column; overflow: hidden; }
+    button, input { font: inherit; padding: .65rem; }
+    button { background: #fee08b; color: #101820; border-radius: .5rem; }
+    label { display: block; margin: .5rem 0; }
+    input { width: min(28rem, 80vw); }
+    #tracks { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 1fr); gap: .5rem; min-height: 0; flex: 1; margin-top: .5rem; }
+    #self-view { align-self: center; flex: 0 1 clamp(48px, 18vh, 110px); width: min(180px, 45vw); }
+    #call-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    #status, #recording { margin: .2rem 0; text-align: center; }
+    #status:empty { display: none; }
+    .person { position: relative; display: grid; place-items: center; overflow: hidden;
+      min-height: 0; background: #203342; border-radius: .5rem; }
+    .person video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #101820; }
+    .initial { font-size: clamp(1.5rem, 9vh, 5rem); }
+    .person-name { position: absolute; bottom: .35rem; left: .5rem; max-width: 90%; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; background: #101820dd; padding: .2rem .45rem; border-radius: .25rem; }
+    [hidden] { display: none !important; }
+  </style>
+  <script defer src="livekit-client.umd.js"></script>
+  <script defer src="call.js"></script>
+</head>
+<body>
+  <form id="join" hidden>
+    <label>LiveKit server <input id="server" required></label>
+    <label>Room access token <input id="token" type="password" required autocomplete="off"></label>
+    <button>Call / join</button>
+  </form>
+  <div id="self-view" class="person" hidden><span class="person-name">You</span></div>
+  <div id="call-controls">
+    <button id="leave" hidden>Leave call</button>
+    <button id="camera" hidden>Turn camera on</button>
+    <button id="sound" hidden>Enable sound</button>
+    <button id="record" hidden>Start recording</button>
+  </div>
+  <p id="status" role="status"></p>
+  <p id="recording" role="status" hidden></p>
+  <div id="tracks"></div>
+</body>
+</html>

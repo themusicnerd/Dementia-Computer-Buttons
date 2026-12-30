@@ -8,6 +8,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $repository 'dist\DementiaComputerButtons'
+$webRtcDirectory = Join-Path $repository 'src\DementiaComputerButtons\WebRtc'
+Push-Location $webRtcDirectory
+try {
+    npm.cmd ci --ignore-scripts
+    if ($LASTEXITCODE -ne 0) { throw 'LiveKit client dependency restore failed.' }
+}
+finally {
+    Pop-Location
+}
 
 dotnet publish (Join-Path $repository 'src\DementiaComputerButtons\DementiaComputerButtons.csproj') `
     --configuration $Configuration `

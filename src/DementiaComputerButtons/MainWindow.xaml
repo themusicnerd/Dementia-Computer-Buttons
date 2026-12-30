@@ -195,19 +195,33 @@
             <StackPanel Grid.Column="1">
               <GroupBox Header="People and calling">
                 <StackPanel>
-                  <TextBlock Text="Short press uses the selected method. Hold either person's button to use their Zoom link." FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="Choose short-press and hold actions separately for each person." FontWeight="SemiBold" TextWrapping="Wrap" />
                   <DockPanel Margin="4">
                     <TextBox Text="{Binding AdrianDisplayName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
                     <ComboBox Width="80" SelectedValue="{Binding AdrianCallMethod}" SelectedValuePath="Content">
                       <ComboBoxItem Content="None" />
                       <ComboBoxItem Content="Zoom" />
                       <ComboBoxItem Content="SIP" />
+                      <ComboBoxItem Content="WebRTC" />
                     </ComboBox>
                     <TextBox Text="{Binding AdrianCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold for Zoom" Width="120" />
-                    <TextBox Text="{Binding AdrianZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="HTTPS or zoommtg link" />
+                    <TextBlock Text="Hold action" Width="120" />
+                    <ComboBox Width="85" SelectedValue="{Binding AdrianHoldMethod}" SelectedValuePath="Tag">
+                      <ComboBoxItem Content="SIP" Tag="SIP" />
+                      <ComboBoxItem Content="Zoom" Tag="Zoom" />
+                      <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
+                    </ComboBox>
+                    <TextBox Text="{Binding AdrianZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Hold Zoom link" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Hold SIP target" Width="120" />
+                    <TextBox Text="{Binding AdrianHoldSipTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Blank reuses the short-press SIP target" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="LiveKit identity" Width="120" />
+                    <TextBox MaxLength="128" Text="{Binding AdrianLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both short press and hold" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <Button Content="Choose photo..." Command="{Binding BrowseAdrianPhotoCommand}" />
@@ -219,18 +233,47 @@
                       <ComboBoxItem Content="None" />
                       <ComboBoxItem Content="Zoom" />
                       <ComboBoxItem Content="SIP" />
+                      <ComboBoxItem Content="WebRTC" />
                     </ComboBox>
                     <TextBox Text="{Binding YvonneCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold for Zoom" Width="120" />
-                    <TextBox Text="{Binding YvonneZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="HTTPS or zoommtg link" />
+                    <TextBlock Text="Hold action" Width="120" />
+                    <ComboBox Width="85" SelectedValue="{Binding YvonneHoldMethod}" SelectedValuePath="Tag">
+                      <ComboBoxItem Content="SIP" Tag="SIP" />
+                      <ComboBoxItem Content="Zoom" Tag="Zoom" />
+                      <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
+                    </ComboBox>
+                    <TextBox Text="{Binding YvonneZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Hold Zoom link" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Hold SIP target" Width="120" />
+                    <TextBox Text="{Binding YvonneHoldSipTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Blank reuses the short-press SIP target" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="LiveKit identity" Width="120" />
+                    <TextBox MaxLength="128" Text="{Binding YvonneLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both short press and hold" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <Button Content="Choose photo..." Command="{Binding BrowseYvonnePhotoCommand}" />
                     <TextBox Text="{Binding YvonnePhotoPath}" IsReadOnly="True" Margin="4" />
                   </DockPanel>
                   <Button Content="Connect MicroSIP incoming calls" Command="{Binding ConfigureMicroSipCommand}" HorizontalAlignment="Left" />
+                  <CheckBox Content="Enable LiveKit family calls" IsChecked="{Binding WebRtcEnabled}" Margin="4" />
+                  <CheckBox Content="Auto-answer members of the private family room" IsChecked="{Binding WebRtcAutoAnswer}" Margin="4" />
+                  <TextBlock Text="This computer" FontWeight="SemiBold" Margin="4,10,4,2" />
+                  <DockPanel Margin="4"><TextBlock Text="Person’s name" Width="125"/><TextBox MaxLength="80" Text="{Binding LocalPersonName, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                  <DockPanel Margin="4"><TextBlock Text="Computer label" Width="125"/><TextBox MaxLength="80" Text="{Binding LocalComputerLabel, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                  <CheckBox Content="Family computer (clear for a resident computer)" IsChecked="{Binding WebRtcFamilyMode}" Margin="4" />
+                  <Button Content="Join family call" Click="JoinFamilyCall_Click" HorizontalAlignment="Left" />
+                  <CheckBox Content="Enable call recording" IsChecked="{Binding WebRtcRecordingEnabled}" Margin="4" />
+                  <CheckBox Content="Auto-record on the resident PC (everyone in this private room has agreed)" IsChecked="{Binding WebRtcAutoRecord}" Margin="4" />
+                  <DockPanel Margin="4"><TextBlock Text="Family join page" Width="125"/><Button Content="Copy join link" Click="CopyFamilyJoinLink_Click" DockPanel.Dock="Right"/><TextBox Text="{Binding WebRtcJoinPage, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                  <DockPanel Margin="4"><TextBlock Text="LiveKit WSS URL" Width="125"/><TextBox Text="{Binding WebRtcServerUrl, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
+                  <DockPanel Margin="4"><TextBlock Text="Pairing link" Width="125"/><Button x:Name="PairFamilyButton" Content="Pair this PC" Click="PairFamily_Click" DockPanel.Dock="Right"/><PasswordBox x:Name="FamilyPairingLink" ToolTip="Paste this computer's private pairing link. The app renews room access automatically."/></DockPanel>
+                  <DockPanel Margin="4"><TextBlock Text="Your room token" Width="125"/><PasswordBox x:Name="FamilyRoomToken" PasswordChanged="FamilyRoomToken_Changed" ToolTip="Use the token for this computer's identity. Leave blank to keep the saved token."/></DockPanel>
+                  <TextBlock Text="{Binding WebRtcConnectionStatus}" Margin="4" TextWrapping="Wrap" />
+                  <Button Content="Open call history" Click="OpenCallHistory_Click" HorizontalAlignment="Left" />
                   <TextBlock Text="Incoming Zoom invitations are detected from Zoom's accessible Accept and Decline controls. Either person button answers; Stop declines." Foreground="#52606D" TextWrapping="Wrap" Margin="4" />
                 </StackPanel>
               </GroupBox>

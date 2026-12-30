@@ -82,6 +82,7 @@ public interface ICallService
     Task StartCallAsync(string contactKey, CancellationToken cancellationToken = default);
     Task StartCallAsync(string contactKey, string? methodOverride, CancellationToken cancellationToken = default);
     Task<bool> TryAnswerIncomingZoomAsync(CancellationToken cancellationToken = default);
+    Task JoinFamilyCallAsync() => Task.FromException(new NotSupportedException("Family calling is unavailable."));
     Task AnswerIncomingAsync(CancellationToken cancellationToken = default);
     Task RejectIncomingAsync(CancellationToken cancellationToken = default);
     Task EndCallAsync(CancellationToken cancellationToken = default);

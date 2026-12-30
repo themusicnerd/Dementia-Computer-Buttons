@@ -53,6 +53,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private readonly IUsageReportService _usageReports;
     private readonly IResidentCalendarService _calendar;
     private readonly ITouchPanelWebService _webPanel;
+    private readonly WebRtcRoomService _webRtc;
     private TaskCompletionSource<string>? _buttonWaiter;
     private string? _expectedButton;
     private SensorSnapshot? _sensors;
@@ -80,10 +81,16 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private string _adrianDisplayName = "Contact 1";
     private string _adrianCallTarget = string.Empty;
     private string _adrianZoomTarget = string.Empty;
+    private string _adrianLiveKitIdentity = string.Empty;
+    private string _adrianHoldMethod = "Zoom";
+    private string _adrianHoldSipTarget = string.Empty;
     private string _yvonneCallMethod = "None";
     private string _yvonneDisplayName = "Contact 2";
     private string _yvonneCallTarget = string.Empty;
     private string _yvonneZoomTarget = string.Empty;
+    private string _yvonneLiveKitIdentity = string.Empty;
+    private string _yvonneHoldMethod = "Zoom";
+    private string _yvonneHoldSipTarget = string.Empty;
     private bool _callQuietHoursEnabled;
     private string _callQuietFrom = "22:00";
     private string _callQuietUntil = "07:00";
@@ -160,7 +167,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         DisplayScheduleService displaySchedule,
         PanelLightingService panelLighting,
         IUserPromptService prompts, ILoggingService logging, IUsageReportService usageReports,
-        IResidentCalendarService calendar, ITouchPanelWebService webPanel)
+        IResidentCalendarService calendar, ITouchPanelWebService webPanel, WebRtcRoomService webRtc)
     {
         _arduino = arduino;
         _volume = volume;
@@ -182,6 +189,21 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _usageReports = usageReports;
         _calendar = calendar;
         _webPanel = webPanel;
+        _webRtc = webRtc;
+        _webRtc.StateChanged += (_, state) =>
+        {
+            var status = state switch
+            {
+                "ready" => FamilyCallPairing.IsPaired ? "Family room connected (automatic token renewal)"
+                    : "Family room is connected and ready",
+                "offline" => "Family room is offline",
+                "failed" => "Family room connection failed. Check the server URL, token and WebView2 runtime.",
+                _ => null
+            };
+            if (status is null) return;
+            WebRtcConnectionStatus = status;
+            PropertyChanged?.Invoke(this, new(nameof(WebRtcConnectionStatus)));
+        };
         SetRgb1Command = new AsyncRelayCommand(() => SendAsync($"RGB 0 {(byte)Rgb1Red} {(byte)Rgb1Green} {(byte)Rgb1Blue}"));
         SetRgb2Command = new AsyncRelayCommand(() => SendAsync($"RGB 1 {(byte)Rgb2Red} {(byte)Rgb2Green} {(byte)Rgb2Blue}"));
         MatrixClearCommand = new AsyncRelayCommand(() => SendAsync("MATRIX CLEAR"));
@@ -251,11 +273,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         AdrianCallMethod = configuration.Current.Calls.Adrian.Method;
         AdrianCallTarget = configuration.Current.Calls.Adrian.Target;
         AdrianZoomTarget = configuration.Current.Calls.Adrian.ZoomTarget;
+        AdrianLiveKitIdentity = configuration.Current.Calls.Adrian.LiveKitIdentity ?? string.Empty;
+        AdrianHoldMethod = configuration.Current.Calls.Adrian.HoldMethod;
+        AdrianHoldSipTarget = configuration.Current.Calls.Adrian.HoldSipTarget;
         AdrianPhotoPath = configuration.Current.Calls.Adrian.PhotoPath;
         YvonneDisplayName = NormalizeName(configuration.Current.Calls.Yvonne.DisplayName, "Contact 2");
         YvonneCallMethod = configuration.Current.Calls.Yvonne.Method;
         YvonneCallTarget = configuration.Current.Calls.Yvonne.Target;
         YvonneZoomTarget = configuration.Current.Calls.Yvonne.ZoomTarget;
+        YvonneLiveKitIdentity = configuration.Current.Calls.Yvonne.LiveKitIdentity ?? string.Empty;
+        YvonneHoldMethod = configuration.Current.Calls.Yvonne.HoldMethod;
+        YvonneHoldSipTarget = configuration.Current.Calls.Yvonne.HoldSipTarget;
         YvonnePhotoPath = configuration.Current.Calls.Yvonne.PhotoPath;
         CallQuietHoursEnabled = configuration.Current.Calls.QuietHours.Enabled;
         CallQuietFrom = configuration.Current.Calls.QuietHours.From;
@@ -379,11 +407,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public string AdrianDisplayName { get => _adrianDisplayName; set => Set(ref _adrianDisplayName, value); }
     public string AdrianCallTarget { get => _adrianCallTarget; set => Set(ref _adrianCallTarget, value); }
     public string AdrianZoomTarget { get => _adrianZoomTarget; set => Set(ref _adrianZoomTarget, value); }
+    public string AdrianLiveKitIdentity { get => _adrianLiveKitIdentity; set => Set(ref _adrianLiveKitIdentity, value); }
+    public string AdrianHoldMethod { get => _adrianHoldMethod; set => Set(ref _adrianHoldMethod, value); }
+    public string AdrianHoldSipTarget { get => _adrianHoldSipTarget; set => Set(ref _adrianHoldSipTarget, value); }
     public string AdrianPhotoPath { get => _adrianPhotoPath; set => Set(ref _adrianPhotoPath, value); }
     public string YvonneCallMethod { get => _yvonneCallMethod; set => Set(ref _yvonneCallMethod, value); }
     public string YvonneDisplayName { get => _yvonneDisplayName; set => Set(ref _yvonneDisplayName, value); }
     public string YvonneCallTarget { get => _yvonneCallTarget; set => Set(ref _yvonneCallTarget, value); }
     public string YvonneZoomTarget { get => _yvonneZoomTarget; set => Set(ref _yvonneZoomTarget, value); }
+    public string YvonneLiveKitIdentity { get => _yvonneLiveKitIdentity; set => Set(ref _yvonneLiveKitIdentity, value); }
+    public string YvonneHoldMethod { get => _yvonneHoldMethod; set => Set(ref _yvonneHoldMethod, value); }
+    public string YvonneHoldSipTarget { get => _yvonneHoldSipTarget; set => Set(ref _yvonneHoldSipTarget, value); }
     public string YvonnePhotoPath { get => _yvonnePhotoPath; set => Set(ref _yvonnePhotoPath, value); }
     public bool CallQuietHoursEnabled { get => _callQuietHoursEnabled; set => Set(ref _callQuietHoursEnabled, value); }
     public string CallQuietFrom { get => _callQuietFrom; set => Set(ref _callQuietFrom, value); }
@@ -438,6 +472,36 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public double CalendarRefreshMinutes { get => _calendarRefreshMinutes; set => Set(ref _calendarRefreshMinutes, value); }
     public string CalendarStatus { get => _calendarStatus; private set => Set(ref _calendarStatus, value); }
     public bool WebPanelEnabled { get => _webPanelEnabled; set => Set(ref _webPanelEnabled, value); }
+    public bool WebRtcEnabled { get; set; }
+    public string WebRtcConnectionStatus { get; private set; } = "Family room is offline";
+    public bool WebRtcAutoAnswer { get; set; }
+    public Task JoinFamilyCallAsync() => _calls.Current.Status == CallStatus.Incoming
+        ? _calls.AnswerIncomingAsync()
+        : _calls.JoinFamilyCallAsync();
+    public bool WebRtcAutoRecord { get; set; }
+    public bool WebRtcFamilyMode { get; set; }
+    public string LocalPersonName { get; set; } = string.Empty;
+    public string LocalComputerLabel { get; set; } = string.Empty;
+    public string WebRtcJoinPage { get; set; } = "https://meet.livekit.io/";
+    public bool WebRtcRecordingEnabled { get; set; }
+    public string WebRtcServerUrl { get; set; } = string.Empty;
+    public string WebRtcNewToken { get; set; } = string.Empty;
+    public async Task PairFamilyAsync(string link)
+    {
+        var pairing = await _webRtc.PairAsync(link);
+        var family = _configuration.Current.ResidentPlatform;
+        family.WebRtcCallingEnabled = WebRtcEnabled = true;
+        family.WebRtcFamilyMode = WebRtcFamilyMode = pairing.FamilyMode;
+        family.WebRtcServerUrl = WebRtcServerUrl = pairing.Url;
+        family.WebRtcRoomToken = WebRtcNewToken = string.Empty;
+        if (!string.IsNullOrWhiteSpace(pairing.Name))
+            family.LocalPersonName = LocalPersonName = pairing.Name;
+        foreach (var property in new[] { nameof(WebRtcEnabled), nameof(WebRtcFamilyMode),
+                     nameof(WebRtcServerUrl), nameof(LocalPersonName) })
+            PropertyChanged?.Invoke(this, new(property));
+        await _configuration.SaveAsync();
+        await _webRtc.ConfigureAsync();
+    }
     public double WebPanelPort { get => _webPanelPort; set { Set(ref _webPanelPort, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
     public string WebPanelAccessToken { get => _webPanelAccessToken; set { Set(ref _webPanelAccessToken, value); PropertyChanged?.Invoke(this, new(nameof(WebPanelUrl))); } }
     public string WebPanelVolumeDownLabel { get => _webPanelVolumeDownLabel; set => Set(ref _webPanelVolumeDownLabel, value); }
@@ -673,11 +737,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _configuration.Current.Calls.Adrian.Method = AdrianCallMethod;
             _configuration.Current.Calls.Adrian.Target = AdrianCallTarget.Trim();
             _configuration.Current.Calls.Adrian.ZoomTarget = AdrianZoomTarget.Trim();
+            _configuration.Current.Calls.Adrian.LiveKitIdentity = AdrianLiveKitIdentity.Trim();
+            _configuration.Current.Calls.Adrian.HoldMethod = AdrianHoldMethod;
+            _configuration.Current.Calls.Adrian.HoldSipTarget = AdrianHoldSipTarget.Trim();
             _configuration.Current.Calls.Adrian.PhotoPath = AdrianPhotoPath.Trim();
             _configuration.Current.Calls.Yvonne.DisplayName = NormalizeName(YvonneDisplayName, "Contact 2");
             _configuration.Current.Calls.Yvonne.Method = YvonneCallMethod;
             _configuration.Current.Calls.Yvonne.Target = YvonneCallTarget.Trim();
             _configuration.Current.Calls.Yvonne.ZoomTarget = YvonneZoomTarget.Trim();
+            _configuration.Current.Calls.Yvonne.LiveKitIdentity = YvonneLiveKitIdentity.Trim();
+            _configuration.Current.Calls.Yvonne.HoldMethod = YvonneHoldMethod;
+            _configuration.Current.Calls.Yvonne.HoldSipTarget = YvonneHoldSipTarget.Trim();
             _configuration.Current.Calls.Yvonne.PhotoPath = YvonnePhotoPath.Trim();
             if (!TimeOnly.TryParseExact(CallQuietFrom, "HH:mm", out _) || !TimeOnly.TryParseExact(CallQuietUntil, "HH:mm", out _))
                 throw new InvalidOperationException("Call quiet hours must use 24-hour HH:mm format, for example 22:00 and 07:00.");
@@ -731,6 +801,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _configuration.Current.WebPanel.Enabled = WebPanelEnabled;
             _configuration.Current.WebPanel.Port = (int)Math.Clamp(Math.Round(WebPanelPort), 1024, 65535);
             _configuration.Current.WebPanel.AccessToken = WebPanelAccessToken.Trim();
+            var family = _configuration.Current.ResidentPlatform;
+            family.WebRtcCallingEnabled = WebRtcEnabled;
+            family.AutoAnswerTrustedCaregivers = WebRtcAutoAnswer;
+            family.WebRtcRecordingEnabled = WebRtcRecordingEnabled;
+            family.WebRtcAutoRecord = WebRtcAutoRecord;
+            family.WebRtcFamilyMode = WebRtcFamilyMode;
+            family.LocalPersonName = LocalPersonName.Trim();
+            family.LocalComputerLabel = LocalComputerLabel.Trim();
+            family.WebRtcJoinPage = WebRtcJoinPage.Trim();
+            family.WebRtcServerUrl = WebRtcServerUrl.Trim();
+            if (!string.IsNullOrWhiteSpace(WebRtcNewToken)) family.WebRtcRoomToken = WebRtcNewToken.Trim();
             SaveWebPanelLabel("PANEL_1", WebPanelVolumeDownLabel, "Volume Down");
             SaveWebPanelLabel("PANEL_2", WebPanelVolumeUpLabel, "Volume Up");
             SaveWebPanelLabel("PANEL_3", WebPanelContact1Label, "Contact 1");
@@ -750,6 +831,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _wallpaper.ApplyConfiguration();
             await _calendar.RefreshAsync();
             await _webPanel.RestartAsync();
+            await _webRtc.ConfigureAsync();
             string savedStatus;
             if (_arduino.Connection.IsConnected && Version.TryParse(_arduino.Connection.FirmwareVersion, out var firmwareVersion) &&
                 firmwareVersion >= new Version(0, 2, 2))
@@ -820,6 +902,7 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             var systemWarnings = ApplyOptionalSystemSettings();
             _displaySchedule.Evaluate();
             _wallpaper.ApplyConfiguration();
+            await _webRtc.ConfigureAsync();
             OperationStatus = systemWarnings.Count == 0
                 ? $"Settings imported from {dialog.FileName}"
                 : $"Settings imported; {string.Join("; ", systemWarnings)}";
@@ -869,11 +952,17 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         AdrianCallMethod = current.Calls.Adrian.Method;
         AdrianCallTarget = current.Calls.Adrian.Target;
         AdrianZoomTarget = current.Calls.Adrian.ZoomTarget;
+        AdrianLiveKitIdentity = current.Calls.Adrian.LiveKitIdentity ?? string.Empty;
+        AdrianHoldMethod = current.Calls.Adrian.HoldMethod;
+        AdrianHoldSipTarget = current.Calls.Adrian.HoldSipTarget;
         AdrianPhotoPath = current.Calls.Adrian.PhotoPath;
         YvonneDisplayName = NormalizeName(current.Calls.Yvonne.DisplayName, "Contact 2");
         YvonneCallMethod = current.Calls.Yvonne.Method;
         YvonneCallTarget = current.Calls.Yvonne.Target;
         YvonneZoomTarget = current.Calls.Yvonne.ZoomTarget;
+        YvonneLiveKitIdentity = current.Calls.Yvonne.LiveKitIdentity ?? string.Empty;
+        YvonneHoldMethod = current.Calls.Yvonne.HoldMethod;
+        YvonneHoldSipTarget = current.Calls.Yvonne.HoldSipTarget;
         YvonnePhotoPath = current.Calls.Yvonne.PhotoPath;
         CallQuietHoursEnabled = current.Calls.QuietHours.Enabled;
         CallQuietFrom = current.Calls.QuietHours.From;
@@ -922,6 +1011,22 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
 
     private void LoadCalendarAndPanelEditor(AppConfiguration settings)
     {
+        WebRtcEnabled = settings.ResidentPlatform.WebRtcCallingEnabled;
+        WebRtcAutoAnswer = settings.ResidentPlatform.AutoAnswerTrustedCaregivers;
+        WebRtcRecordingEnabled = settings.ResidentPlatform.WebRtcRecordingEnabled;
+        WebRtcAutoRecord = settings.ResidentPlatform.WebRtcAutoRecord;
+        WebRtcFamilyMode = settings.ResidentPlatform.WebRtcFamilyMode;
+        LocalPersonName = settings.ResidentPlatform.LocalPersonName ?? string.Empty;
+        LocalComputerLabel = string.IsNullOrWhiteSpace(settings.ResidentPlatform.LocalComputerLabel)
+            ? Environment.MachineName : settings.ResidentPlatform.LocalComputerLabel;
+        WebRtcJoinPage = settings.ResidentPlatform.WebRtcJoinPage;
+        foreach (var property in new[] { nameof(WebRtcAutoRecord), nameof(WebRtcFamilyMode), nameof(WebRtcJoinPage),
+                     nameof(LocalPersonName), nameof(LocalComputerLabel) })
+            PropertyChanged?.Invoke(this, new(property));
+        WebRtcServerUrl = settings.ResidentPlatform.WebRtcServerUrl;
+        foreach (var property in new[] { nameof(WebRtcEnabled), nameof(WebRtcAutoAnswer),
+                     nameof(WebRtcRecordingEnabled), nameof(WebRtcServerUrl) })
+            PropertyChanged?.Invoke(this, new(property));
         CalendarEnabled = settings.Calendar.Enabled;
         CalendarShowOnWallpaper = settings.Calendar.ShowOnWallpaper;
         CalendarShowOnBlackout = settings.Calendar.ShowOnBlackoutScreen;

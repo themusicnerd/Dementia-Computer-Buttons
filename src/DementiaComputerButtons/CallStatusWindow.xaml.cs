@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using DementiaComputerButtons.Core.Abstractions;
 using DementiaComputerButtons.Core.Models;
+using DementiaComputerButtons.Infrastructure;
 
 namespace DementiaComputerButtons;
 
@@ -15,11 +16,12 @@ public partial class CallStatusWindow : Window
     private double _microphoneDisplay;
     private double _speakerDisplay;
 
-    public CallStatusWindow(ICallService calls, IAudioRoutingService audio)
+    public CallStatusWindow(ICallService calls, IAudioRoutingService audio, WebRtcRoomService webRtc)
     {
         _calls = calls;
         _audio = audio;
         InitializeComponent();
+        RealtimeContent.Content = webRtc.View;
         _meterTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
         _meterTimer.Tick += (_, _) => UpdateLiveDetails();
         _calls.StatusChanged += (_, snapshot) => Dispatcher.Invoke(() => Apply(snapshot));
@@ -28,6 +30,9 @@ public partial class CallStatusWindow : Window
     private void Apply(CallSnapshot call)
     {
         _current = call;
+        var showVideo = call.Method == "WebRTC" && call.Status == CallStatus.Connected;
+        RealtimeContent.Visibility = showVideo ? Visibility.Visible : Visibility.Collapsed;
+        PhotoPanel.Visibility = showVideo ? Visibility.Collapsed : Visibility.Visible;
         if (call.Status is CallStatus.Idle) { _meterTimer.Stop(); Hide(); return; }
         NameText.Text = string.IsNullOrWhiteSpace(call.DisplayName) ? "CALL" : call.DisplayName.ToUpperInvariant();
         InitialText.Text = NameText.Text[..1];

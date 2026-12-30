@@ -172,10 +172,10 @@ public sealed class ButtonActionService(
                 await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, null, cancellationToken).ConfigureAwait(false);
                 break;
             case "CALL_ADRIAN_ZOOM":
-                await StartCallAsync("ADRIAN", DadConsoleState.CallingAdrian, buttonEvent.Button, "Zoom", cancellationToken).ConfigureAwait(false);
+                await StartCallAsync("ADRIAN", DadConsoleState.CallingAdrian, buttonEvent.Button, configuration.Current.Calls.Adrian.HoldMethod, cancellationToken).ConfigureAwait(false);
                 break;
             case "CALL_YVONNE_ZOOM":
-                await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, "Zoom", cancellationToken).ConfigureAwait(false);
+                await StartCallAsync("YVONNE", DadConsoleState.CallingMum, buttonEvent.Button, configuration.Current.Calls.Yvonne.HoldMethod, cancellationToken).ConfigureAwait(false);
                 break;
             case "SPEAKERS_TOGGLE":
                 if (!audioRouting.IsAvailable)
@@ -278,8 +278,8 @@ public sealed class ButtonActionService(
         "PLAY_VIDEO" => $"Action: play {DisplayName(configuration.Current.Content.VideoDisplayName, "video")} ({configuration.Current.Content.VideoPath})",
         "CALL_ADRIAN" => $"Action: call {DisplayName(configuration.Current.Calls.Adrian.DisplayName, "contact 1")} on {DisplayName(configuration.Current.Calls.Adrian.Method, "unconfigured")}",
         "CALL_YVONNE" => $"Action: call {DisplayName(configuration.Current.Calls.Yvonne.DisplayName, "contact 2")} on {DisplayName(configuration.Current.Calls.Yvonne.Method, "unconfigured")}",
-        "CALL_ADRIAN_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Adrian.DisplayName, "contact 1")} on Zoom",
-        "CALL_YVONNE_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Yvonne.DisplayName, "contact 2")} on Zoom",
+        "CALL_ADRIAN_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Adrian.DisplayName, "contact 1")} using the hold action",
+        "CALL_YVONNE_ZOOM" => $"Action: call {DisplayName(configuration.Current.Calls.Yvonne.DisplayName, "contact 2")} using the hold action",
         "SPEAKERS_TOGGLE" => audioRouting.SpeakersMuted ? "Action: switch to speakers" : "Action: switch to headphones",
         "BLACKOUT" => "Action: black out display",
         _ => $"Action: {action}"

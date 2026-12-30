@@ -38,6 +38,74 @@ The defaults are Top 0, Right 12, Bottom 60 and Caption from left 20.
 Treat the secret iCal URL like a password. Anyone who has it can read the
 calendar. Google lets you reset the URL if it is accidentally shared.
 
+## LiveKit family calls with automatic renewal
+
+On each PC, open Media & Calls, paste its private pairing link into Pairing link
+and choose Pair this PC. This fills in the server URL, name and Resident or Family
+role. Wait for the family room to show as connected. The pairing credential is
+protected by Windows for the signed-in user and stays outside settings exports.
+Use the same Windows account that will normally run this app.
+
+Use the exact LiveKit identity for each contact you want to call directly.
+Use `resident` for Les, `yvonne` for Yvonne and `adrian` for Adrian. For the
+one-time service setup and link generation, see tools/livekit-token-service/README.md
+in the source repository.
+
+## LiveKit family calls with a manual test token
+
+In LiveKit Cloud, open Settings, API keys, then open the three-dot menu on
+an existing API key and select Generate token.
+
+The pilot uses a private LiveKit Cloud room. Create a room with an opaque name
+and issue separate room-scoped join tokens for Les and each family member.
+Use the identity `resident` for Les. Keep the LiveKit API secret in the Cloud
+project or token service. The app takes only the project WSS URL and a resident
+join token. Treat join tokens as passwords. Settings exports include the saved
+resident token.
+
+In Media & Calls, enter the person's name and computer label under This computer.
+Mark family installations as Family computer. Enable LiveKit family calls,
+enter the URL and the token issued for this computer, and save. In each contact's
+settings, enter the exact identity from that person's token under LiveKit identity.
+Choose LiveKit for short press or hold to ring just that identity. Use Join family
+call to invite the group in
+the shared family room. Each family member opens the bundled WebRtc/index.html
+page, enters their own token and selects Call / join. Serve the complete WebRtc
+folder over HTTPS for remote browser use. Localhost works for a same-PC test.
+Several family members can join using distinct identities. The pilot uses one
+shared room. With the Windows app running and connected on both ends,
+starting a call rings the other online Windows participants in the room.
+A PC marked Family computer waits for an invitation or for its user to select
+Join family call. Browser guests can use the join page copied from Media & Calls
+and their own token. Joining from a browser with the microphone active rings Les.
+Each computer needs a distinct identity. An offline PC needs the browser link
+or needs to start the app. Automatic token renewal requires a token service.
+
+Les answers with any button except Stop. Stop declines or ends the call.
+Enable auto-answer only for a private room whose join tokens go exclusively to
+trusted callers. Call quiet hours also apply to these calls.
+
+Enable the recording control if wanted. After everyone agrees, select Start
+recording on Les's connected call screen, or enable auto-record for this
+private room after everyone agrees to automatic recording. Tell participants they can join a
+recorded call and obtain agreement again if someone joins mid-call. The app
+stops recording when membership changes. Open call history in Media & Calls
+to find date-stamped WebM audio and any matching TXT transcript.
+
+For transcription, run or deploy the Python worker in tools/livekit-transcriber
+using project credentials in its environment. Set DCB_FAMILY_ROOM to the room
+name and dispatch the named dcb-transcriber agent to that room. The worker uses
+LiveKit Inference for speech-to-text and forwards final segments back to Les's
+PC while recording is active. A worker must be present at recording start.
+
+Build prerequisite for this client:
+
+```powershell
+Push-Location src/DementiaComputerButtons/WebRtc
+npm ci --ignore-scripts
+Pop-Location
+```
+
 ## Zoom outgoing calls
 
 Each person has a normal call action and a separate Hold for Zoom link. A short

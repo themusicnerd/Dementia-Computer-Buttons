@@ -25,6 +25,10 @@ jobs:
       - name: Restore
         run: dotnet restore DementiaComputerButtons.sln
 
+      - name: Restore LiveKit client
+        working-directory: src/DementiaComputerButtons/WebRtc
+        run: npm ci --ignore-scripts
+
       - name: Build and test
         shell: pwsh
         run: |
@@ -38,8 +42,8 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
         with:
-          name: DementiaComputerButtons-0.1.22-x64
+          name: DementiaComputerButtons-0.1.23-x64
           path: |
-            dist/DementiaComputerButtons-0.1.22-x64.msi
-            dist/DementiaComputerButtons-0.1.22-x64.msi.sha256
+            dist/DementiaComputerButtons-0.1.23-x64.msi
+            dist/DementiaComputerButtons-0.1.23-x64.msi.sha256
           if-no-files-found: error

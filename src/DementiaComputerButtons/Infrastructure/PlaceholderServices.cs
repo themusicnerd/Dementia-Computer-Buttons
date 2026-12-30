@@ -135,8 +135,60 @@ public sealed class BrowserService(IConfigurationService configuration, ILogging
 
 }
 
-public sealed class CallService(IConfigurationService configuration, IZoomCallControl zoomCalls, ILoggingService logging) : ICallService
+public sealed class CallService : ICallService
 {
+    private readonly IConfigurationService configuration;
+    private readonly IZoomCallControl zoomCalls;
+    private readonly ILoggingService logging;
+    private readonly WebRtcRoomService webRtc;
+
+    public CallService(IConfigurationService configuration, IZoomCallControl zoomCalls, ILoggingService logging,
+        WebRtcRoomService webRtc)
+    {
+        this.configuration = configuration;
+        this.zoomCalls = zoomCalls;
+        this.logging = logging;
+        this.webRtc = webRtc;
+        webRtc.StateChanged += (_, state) => OnRoomState(state);
+    }
+
+    private async void OnRoomState(string state)
+    {
+        try
+        {
+            if (state == "incoming" && !IsActive)
+            {
+                if (IsCallingBlocked)
+                {
+                    await webRtc.StopAsync();
+                    return;
+                }
+                Publish(new(CallStatus.Incoming, webRtc.IncomingCallerName, Method: "WebRTC", StartedAtUtc: DateTimeOffset.UtcNow));
+                if (configuration.Current.ResidentPlatform.AutoAnswerTrustedCaregivers &&
+                    !configuration.Current.ResidentPlatform.WebRtcFamilyMode)
+                    await AnswerIncomingAsync();
+            }
+            else if (IsActive && Current.Method == "WebRTC")
+            {
+                var next = state switch
+                {
+                    "ringing" when Current.Status == CallStatus.Calling => CallStatus.Ringing,
+                    "connected" when Current.Status is CallStatus.Connecting or CallStatus.Calling or CallStatus.Ringing
+                        => CallStatus.Connected,
+                    "ended" or "offline" or "failed" => CallStatus.Ended,
+                    _ => Current.Status
+                };
+                if (next != Current.Status)
+                    Publish(Current with { Status = next, ConnectedAtUtc = next == CallStatus.Connected
+                        ? DateTimeOffset.UtcNow : Current.ConnectedAtUtc });
+            }
+        }
+        catch (Exception exception)
+        {
+            logging.Error("family_call_state_failed", exception, "Family call could not continue");
+            if (Current.Method == "WebRTC") Publish(Current with { Status = CallStatus.Ended });
+        }
+    }
     private string? _activeMicroSipPath;
     public CallSnapshot Current { get; private set; } = new(CallStatus.Idle);
     public bool IsActive => Current.Status is CallStatus.Incoming or CallStatus.Calling or CallStatus.Ringing or
@@ -165,6 +217,13 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
             _ => throw new InvalidOperationException($"Unknown call contact: {contactKey}")
         };
         var method = (methodOverride ?? contact.Method).Trim();
+        if (method.Equals("WebRTC", StringComparison.OrdinalIgnoreCase))
+        {
+            var identity = contact.LiveKitIdentity?.Trim();
+            if (string.IsNullOrWhiteSpace(identity) || identity.Length > 128 || identity.Any(char.IsControl))
+                throw new InvalidOperationException("Enter the contact's LiveKit identity in Media & Calls.");
+            return StartFamilyCallAsync(DisplayName(contact, contactKey), contact.PhotoPath, identity);
+        }
         if (method.Equals("None", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(method))
             throw new InvalidOperationException($"No call method is configured for {contactKey}.");
         if (!method.Equals("SIP", StringComparison.OrdinalIgnoreCase) && !method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
@@ -173,7 +232,8 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
         var targetText = methodOverride?.Equals("Zoom", StringComparison.OrdinalIgnoreCase) == true
             ? (!string.IsNullOrWhiteSpace(contact.ZoomTarget) ? contact.ZoomTarget.Trim() :
                 contact.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase) ? contact.Target.Trim() : string.Empty)
-            : contact.Target.Trim();
+            : methodOverride == "SIP" && !string.IsNullOrWhiteSpace(contact.HoldSipTarget)
+                ? contact.HoldSipTarget.Trim() : contact.Target.Trim();
         if (string.IsNullOrWhiteSpace(targetText) || targetText.Length > 256 || targetText.Any(char.IsControl))
             throw new InvalidOperationException($"The configured call target for {contactKey} is invalid.");
         Uri? target = null;
@@ -207,8 +267,27 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
         return Task.CompletedTask;
     }
 
+    public Task JoinFamilyCallAsync()
+    {
+        if (IsCallingBlocked) throw new InvalidOperationException("Calling is unavailable during quiet hours.");
+        return StartFamilyCallAsync("Family", string.Empty, null);
+    }
+
+    private async Task StartFamilyCallAsync(string name, string photoPath, string? identity)
+    {
+        if (IsActive) return;
+        Publish(new(CallStatus.Calling, name, PhotoPath: photoPath, Method: "WebRTC", StartedAtUtc: DateTimeOffset.UtcNow));
+        try { await webRtc.StartAsync(invite: true, identity); }
+        catch
+        {
+            Publish(Current with { Status = CallStatus.Ended });
+            throw;
+        }
+    }
+
     public async Task<bool> TryAnswerIncomingZoomAsync(CancellationToken cancellationToken = default)
     {
+        if (IsActive) return false;
         var incoming = zoomCalls.FindIncomingCall();
         if (!await zoomCalls.AnswerIncomingAsync(cancellationToken).ConfigureAwait(false)) return false;
         Publish(new(CallStatus.Connected, incoming?.DisplayName ?? "Zoom caller", Method: "Zoom",
@@ -220,6 +299,18 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
     public async Task AnswerIncomingAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (Current.Method == "WebRTC")
+        {
+            if (Current.Status != CallStatus.Incoming) return;
+            Publish(Current with { Status = CallStatus.Connecting });
+            try { await webRtc.StartAsync(invite: false); }
+            catch
+            {
+                Publish(Current with { Status = CallStatus.Ended });
+                throw;
+            }
+            return;
+        }
         if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
         {
             if (!await zoomCalls.AnswerIncomingAsync(cancellationToken).ConfigureAwait(false))
@@ -238,6 +329,11 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
     public async Task RejectIncomingAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (Current.Method == "WebRTC")
+        {
+            await EndCallAsync(cancellationToken);
+            return;
+        }
         if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
         {
             if (!await zoomCalls.RejectIncomingAsync(cancellationToken).ConfigureAwait(false))
@@ -257,7 +353,8 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
     public async Task EndCallAsync(CancellationToken cancellationToken = default)
     {
         if (!IsActive) return;
-        if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
+        if (Current.Method == "WebRTC") await webRtc.StopAsync();
+        else if (Current.Method.Equals("Zoom", StringComparison.OrdinalIgnoreCase))
         {
             if (await zoomCalls.EndActiveAsync(cancellationToken).ConfigureAwait(false))
                 logging.Information("zoom_call_ended", "Zoom call end requested through its accessible controls.");
@@ -280,6 +377,7 @@ public sealed class CallService(IConfigurationService configuration, IZoomCallCo
 
     public void HandleExternalEvent(string eventName, string callerId)
     {
+        if (IsActive && Current.Method == "WebRTC") return;
         if (IsCallingBlocked)
         {
             Current = new(CallStatus.Idle);

@@ -149,6 +149,11 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         if (string.IsNullOrWhiteSpace(configuration.Calls.Yvonne.DisplayName)) configuration.Calls.Yvonne.DisplayName = "Contact 2";
         configuration.Calls.Adrian.ZoomTarget ??= string.Empty;
         configuration.Calls.Yvonne.ZoomTarget ??= string.Empty;
+        foreach (var contact in new[] { configuration.Calls.Adrian, configuration.Calls.Yvonne })
+        {
+            if (contact.HoldMethod is not ("Zoom" or "SIP" or "WebRTC")) contact.HoldMethod = "Zoom";
+            contact.HoldSipTarget ??= string.Empty;
+        }
         if (!TimeOnly.TryParseExact(configuration.Calls.QuietHours.From, "HH:mm", out _))
         {
             _warnings.Add("Call quiet-hours start is invalid; using 22:00.");
@@ -240,6 +245,9 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
             else configuration.WebPanel.ButtonLabels[pair.Key] = label.Trim()[..Math.Min(label.Trim().Length, 40)];
         }
         configuration.ResidentPlatform.ServiceUrl ??= string.Empty;
+        configuration.ResidentPlatform.WebRtcServerUrl ??= string.Empty;
+        configuration.ResidentPlatform.WebRtcRoomToken ??= string.Empty;
+        configuration.ResidentPlatform.WebRtcJoinPage ??= "https://meet.livekit.io/";
         configuration.ResidentPlatform.ResidentId ??= string.Empty;
         configuration.ResidentPlatform.DeviceId ??= string.Empty;
         if (configuration.ResidentPlatform.UsageRetentionDays is < 30 or > 3650)

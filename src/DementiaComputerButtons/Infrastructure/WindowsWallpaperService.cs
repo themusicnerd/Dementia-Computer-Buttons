@@ -60,9 +60,9 @@ public sealed class WindowsWallpaperService : IWallpaperService
         _http.Timeout = TimeSpan.FromSeconds(12);
         _googleHttp.Timeout = TimeSpan.FromSeconds(15);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.22 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.23 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         _googleHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "DementiaComputerButtons/0.1.22 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
+            "DementiaComputerButtons/0.1.23 (+https://github.com/themusicnerd/Dementia-Computer-Buttons)");
         Current = new(false, "Wallpaper rotation is disabled", null, null, 0);
     }
 
@@ -621,7 +621,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
                 drawing.DrawEllipse(Brushes.White, null, new Point(centre.X, centre.Y + 13), 2.5, 2.5);
         }
 
-        y += 42 * cellHeight / 6 + 8;
+        y += 6 * cellHeight + 8;
+        var eventWidth = Math.Min(520, (width - right) * .48);
         DrawCalendarText(drawing, "TODAY", bold, 19,
             new Point(width - right, y), TextAlignment.Right, 1);
         y += 27;
@@ -630,10 +631,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
         foreach (var item in todayEvents)
         {
             var time = item.IsAllDay ? string.Empty : item.StartsAt.LocalDateTime.ToString("h:mm tt", CultureInfo.CurrentCulture) + "  ";
-            var title = ShortCalendarTitle(item.Title, 29);
-            DrawCalendarText(drawing, $"{time}{title}", regular, 19,
-                new Point(width - right, y), TextAlignment.Right, 1);
-            y += 27;
+            y += DrawCalendarText(drawing, time + item.Title, regular, 19,
+                new Point(width - right - eventWidth, y), TextAlignment.Right, 1, eventWidth) + 3;
         }
         if (todayEvents.Length == 0)
         {
@@ -656,9 +655,8 @@ public sealed class WindowsWallpaperService : IWallpaperService
             var localStart = item.StartsAt.LocalDateTime;
             var when = item.IsAllDay ? localStart.ToString("ddd d MMM", CultureInfo.CurrentCulture)
                 : localStart.ToString("ddd d MMM  h:mm tt", CultureInfo.CurrentCulture);
-            DrawCalendarText(drawing, $"{when}  {ShortCalendarTitle(item.Title, 22)}", regular, 18,
-                new Point(width - right, y), TextAlignment.Right, 1);
-            y += 25;
+            y += DrawCalendarText(drawing, $"{when}  {item.Title}", regular, 18,
+                new Point(width - right - eventWidth, y), TextAlignment.Right, 1, eventWidth) + 3;
         }
         if (upcoming.Length == 0)
             DrawCalendarText(drawing, "No upcoming events", regular, 18,
@@ -666,20 +664,24 @@ public sealed class WindowsWallpaperService : IWallpaperService
         return y + 14;
     }
 
-    private static string ShortCalendarTitle(string title, int maximumLength) =>
-        title.Length > maximumLength ? title[..(maximumLength - 1)] + "..." : title;
-
-    private static void DrawCalendarText(DrawingContext drawing, string content, Typeface typeface,
-        double fontSize, Point origin, TextAlignment alignment, double opacity)
+    private static double DrawCalendarText(DrawingContext drawing, string content, Typeface typeface,
+        double fontSize, Point origin, TextAlignment alignment, double opacity, double? wrapWidth = null)
     {
         var shadow = new SolidColorBrush(Color.FromArgb((byte)(145 * opacity), 0, 0, 0));
         var foreground = new SolidColorBrush(Color.FromArgb((byte)(255 * opacity), 255, 255, 255));
         var drop = CreateText(content, typeface, fontSize, shadow);
         drop.TextAlignment = alignment;
-        drawing.DrawText(drop, origin + new Vector(3, 4));
         var text = CreateText(content, typeface, fontSize, foreground);
         text.TextAlignment = alignment;
+        if (wrapWidth is double width)
+        {
+            drop.MaxTextWidth = text.MaxTextWidth = width;
+            drop.MaxLineCount = text.MaxLineCount = 3;
+            drop.Trimming = text.Trimming = TextTrimming.WordEllipsis;
+        }
+        drawing.DrawText(drop, origin + new Vector(3, 4));
         drawing.DrawText(text, origin);
+        return text.Height;
     }
 
     private static IEnumerable<DateOnly> CalendarEventDates(ResidentCalendarEvent item, DateTime from, DateTime until)

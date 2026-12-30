@@ -5,12 +5,13 @@
         ShowInTaskbar="False" Topmost="True" Background="#101820">
     <Grid Margin="50">
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Border CornerRadius="18" Background="#1B2B3A" HorizontalAlignment="Center" VerticalAlignment="Center" Width="420" Height="420">
+        <Border x:Name="PhotoPanel" CornerRadius="18" Background="#1B2B3A" HorizontalAlignment="Center" VerticalAlignment="Center" Width="420" Height="420">
             <Grid>
                 <TextBlock x:Name="InitialText" Text="?" Foreground="White" FontSize="180" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 <Image x:Name="ContactPhoto" Stretch="UniformToFill"/>
             </Grid>
         </Border>
+        <ContentControl x:Name="RealtimeContent" Visibility="Collapsed"/>
         <TextBlock x:Name="StatusText" Grid.Row="1" Text="INCOMING CALL" Foreground="#80E6A7" FontSize="44" FontWeight="Bold" HorizontalAlignment="Center" Margin="10"/>
         <TextBlock x:Name="NameText" Grid.Row="2" Text="Caller" Foreground="White" FontSize="70" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
         <TextBlock x:Name="DetailsText" Grid.Row="3" Text="SIP" Foreground="#C7D5E0" FontSize="28" HorizontalAlignment="Center" Margin="8"/>
