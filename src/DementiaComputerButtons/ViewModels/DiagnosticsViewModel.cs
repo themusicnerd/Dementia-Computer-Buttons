@@ -230,7 +230,6 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         RunSelfTestCommand = new AsyncRelayCommand(RunSelfTestAsync);
         PanelAllOffCommand = new AsyncRelayCommand(() => SendAsync("PANEL ALL OFF"));
         SetPanelBrightnessCommand = new AsyncRelayCommand(SetPanelBrightnessAsync);
-        ConsoleActionCommand = new AsyncParameterCommand(SimulatePanelButtonAsync);
         BrowseVideoCommand = new RelayCommand(_ => BrowseForVideo());
         BrowseAdrianPhotoCommand = new RelayCommand(_ => AdrianPhotoPath = BrowseForPhoto(AdrianPhotoPath) ?? AdrianPhotoPath);
         BrowseYvonnePhotoCommand = new RelayCommand(_ => YvonnePhotoPath = BrowseForPhoto(YvonnePhotoPath) ?? YvonnePhotoPath);
@@ -372,7 +371,6 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public ICommand RunSelfTestCommand { get; }
     public ICommand PanelAllOffCommand { get; }
     public ICommand SetPanelBrightnessCommand { get; }
-    public ICommand ConsoleActionCommand { get; }
     public ICommand BrowseVideoCommand { get; }
     public ICommand BrowseAdrianPhotoCommand { get; }
     public ICommand BrowseYvonnePhotoCommand { get; }
@@ -661,11 +659,14 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task SimulatePanelButtonAsync(object? parameter)
+    public async Task SendPreviewGestureAsync(string button, string gesture)
     {
-        if (parameter is not string button) return;
-        await _actions.HandleAsync(new ButtonEvent(button, "DOWN", 0));
-        await _actions.HandleAsync(new ButtonEvent(button, "UP", 0));
+        try { await _actions.HandleAsync(new ButtonEvent(button, gesture, Environment.TickCount64)); }
+        catch (Exception exception)
+        {
+            OperationStatus = $"Preview action failed: {exception.Message}";
+            _logging.Error("preview_action_failed", exception, button);
+        }
     }
 
     private void BrowseForVideo()

@@ -1,5 +1,11 @@
 # Dementia Computer Buttons
 
+The Console tab's clickable preview supports **Short Press** and **Long Press**.
+Set **Long Press Time** beside the preview for all buttons (500 to 10000 ms),
+then **Save settings** to apply it to the physical controller and touchscreen.
+The preview uses the selected time immediately. Holding a volume button ramps
+the volume; a long press on a call button uses its configured Long Press method.
+
 A reliability-first Windows 11 accessibility controller that makes a PC behave
 more like an appliance. A WPF application owns the true system state and drives
 an Arduino Uno-compatible Keyestudio/Jaycar KS0501 controller. Physical button
@@ -214,7 +220,7 @@ Create the self-contained application and Windows Installer package:
 ```powershell
 .\tools\Publish-DadConsole.ps1
 .\tools\Build-Msi.ps1
-msiexec.exe /i .\dist\DementiaComputerButtons-0.1.28-x64.msi
+msiexec.exe /i .\dist\DementiaComputerButtons-0.1.29-x64.msi
 ```
 
 The MSI is self-contained and creates an all-users Start Menu shortcut. The

@@ -67,7 +67,7 @@ In Media & Calls, enter the person's name and computer label under This computer
 Mark family installations as Family computer. Enable LiveKit family calls,
 enter the URL and the token issued for this computer, and save. In each contact's
 settings, enter the exact identity from that person's token under LiveKit identity.
-Choose LiveKit for short press or hold to ring just that identity. Use Join family
+Choose LiveKit for Short Press or Long Press to ring just that identity. Use Join family
 call to invite the group in
 the shared family room. Each family member opens the bundled WebRtc/index.html
 page, enters their own token and selects Call / join. Serve the complete WebRtc
@@ -108,14 +108,16 @@ Pop-Location
 
 ## Zoom outgoing calls
 
-Each person has a normal call action and a separate Hold for Zoom link. A short
-press uses the selected normal method. Holding the person's button for the
-configured long-press time opens the Zoom link.
+Each person has separate Short Press and Long Press call methods. Select SIP,
+Zoom or LiveKit for each under Media & Calls. If Long Press is set to Zoom,
+pressing the person's button for the configured time opens their Zoom link.
+Set the shared Long Press Time beside the clickable preview on the Console
+tab, then save settings. The preview supports both Short Press and Long Press.
 
 To obtain a Zoom link, ask that person to copy their Personal Meeting Room
 invite link from the Zoom web portal under Meetings, Personal Room, or from the
 Zoom Workplace Meetings area. Paste the entire HTTPS link, including any
-`pwd=` section, into Hold for Zoom.
+`pwd=` section, into the Long Press Zoom link field.
 
 A Personal Meeting Room link joins the room. It does not itself ring the owner.
 The owner must start the meeting, or enable Join Before Host if that behaviour

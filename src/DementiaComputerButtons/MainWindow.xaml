@@ -56,57 +56,66 @@
               <ColumnDefinition />
             </Grid.ColumnDefinitions>
             <GroupBox Header="Physical console: clickable preview">
+              <StackPanel>
+                <TextBlock Text="Short Press to activate. Long Press for the secondary action." Margin="4" TextWrapping="Wrap" />
+                <WrapPanel Margin="4">
+                  <TextBlock Text="Long Press Time" Margin="0,0,8,0" />
+                  <Slider Minimum="500" Maximum="10000" Width="160" TickFrequency="250" IsSnapToTickEnabled="True" Value="{Binding LongPressMilliseconds}" />
+                  <TextBlock Text="{Binding LongPressMilliseconds, StringFormat={}{0:0} ms}" Margin="8,0" />
+                </WrapPanel>
+                <TextBlock Text="Applies to all buttons. Save settings to apply to the physical box and touchscreen." Margin="4" TextWrapping="Wrap" />
               <UniformGrid Rows="3" Columns="3" HorizontalAlignment="Center">
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VolumeDownLightOn}" Background="White" Foreground="#17202A" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_1">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VolumeDownLightOn}" Background="White" Foreground="#17202A" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_1">
                   <StackPanel>
                     <TextBlock Text="−" FontSize="30" HorizontalAlignment="Center" />
                     <TextBlock Text="Volume down" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding HeadphonesLightOn}" Background="White" Foreground="#17202A" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_8">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding HeadphonesLightOn}" Background="White" Foreground="#17202A" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_8">
                   <StackPanel>
                     <TextBlock Text="🔇" FontFamily="Segoe UI Emoji" FontSize="23" HorizontalAlignment="Center" />
                     <TextBlock Text="Mute speakers" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VolumeUpLightOn}" Background="White" Foreground="#17202A" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_2">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VolumeUpLightOn}" Background="White" Foreground="#17202A" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_2">
                   <StackPanel>
                     <TextBlock Text="+" FontSize="30" HorizontalAlignment="Center" />
                     <TextBlock Text="Volume up" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VideoLightOn}" Background="#1976D2" Foreground="White" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_6">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding VideoLightOn}" Background="#1976D2" Foreground="White" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_6">
                   <StackPanel>
                     <TextBlock Text="▶" FontSize="25" HorizontalAlignment="Center" />
                     <TextBlock Text="Video" />
                   </StackPanel>
                 </Button>
                 <Border Background="Transparent" Width="100" Height="74" />
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding TvLightOn}" Background="#1976D2" Foreground="White" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_5" ToolTip="Short press: TV. Hold: Spotify.">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding TvLightOn}" Background="#1976D2" Foreground="White" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_5" ToolTip="Short press: TV. Long press: Spotify.">
                   <StackPanel>
                     <TextBlock Text="TV" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" />
                     <TextBlock Text="Watch TV" />
                   </StackPanel>
                 </Button>
-                <Button Background="#FBC02D" Foreground="#17202A" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_4" ToolTip="Short press: configured call method. Hold: Zoom.">
+                <Button Background="#FBC02D" Foreground="#17202A" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_4" ToolTip="Short press: configured call method. Long press: selected call method.">
                   <StackPanel>
                     <TextBlock Text="2" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding YvonneDisplayName}" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding StopLightOn}" Background="#D32F2F" Foreground="White" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_7">
+                <Button Style="{StaticResource PanelLightButton}" Tag="{Binding StopLightOn}" Background="#D32F2F" Foreground="White" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_7">
                   <StackPanel>
                     <TextBlock Text="■" FontSize="25" HorizontalAlignment="Center" />
                     <TextBlock Text="Stop / Home" />
                   </StackPanel>
                 </Button>
-                <Button Background="#FBC02D" Foreground="#17202A" Command="{Binding ConsoleActionCommand}" CommandParameter="PANEL_3" ToolTip="Short press: configured call method. Hold: Zoom.">
+                <Button Background="#FBC02D" Foreground="#17202A" PreviewMouseLeftButtonDown="PreviewButton_Down" PreviewMouseLeftButtonUp="PreviewButton_Up" LostMouseCapture="PreviewButton_LostCapture" Click="PreviewButton_Click" CommandParameter="PANEL_3" ToolTip="Short press: configured call method. Long press: selected call method.">
                   <StackPanel>
                     <TextBlock Text="1" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding AdrianDisplayName}" />
                   </StackPanel>
                 </Button>
               </UniformGrid>
+              </StackPanel>
             </GroupBox>
             <StackPanel Grid.Column="1">
               <GroupBox Header="Windows system volume">
@@ -153,7 +162,7 @@
                 <StackPanel>
                   <TextBlock Text="TV: YouTube video or live-stream URL" FontWeight="SemiBold" />
                   <TextBox Text="{Binding YouTubeUrl, UpdateSourceTrigger=PropertyChanged}" Margin="4" />
-                  <TextBlock Text="Spotify: opened by holding TV" FontWeight="SemiBold" Margin="0,8,0,0" />
+                  <TextBlock Text="Spotify: opened by a long press on YouTube" FontWeight="SemiBold" Margin="0,8,0,0" />
                   <TextBox Text="{Binding SpotifyUrl, UpdateSourceTrigger=PropertyChanged}" Margin="4" />
                   <DockPanel Margin="4">
                     <TextBlock Text="Browser" Width="100" />
@@ -195,9 +204,13 @@
             <StackPanel Grid.Column="1">
               <GroupBox Header="People and calling">
                 <StackPanel>
-                  <TextBlock Text="Choose short-press and hold actions separately for each person." FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="Choose Short Press and Long Press actions separately for each person." FontWeight="SemiBold" TextWrapping="Wrap" />
                   <DockPanel Margin="4">
+                    <TextBlock Text="Person" Width="120" />
                     <TextBox Text="{Binding AdrianDisplayName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Short Press" Width="120" />
                     <ComboBox Width="90" SelectedValue="{Binding AdrianCallMethod}" SelectedValuePath="Tag">
                       <ComboBoxItem Content="None" Tag="None" />
                       <ComboBoxItem Content="Zoom" Tag="Zoom" />
@@ -207,28 +220,32 @@
                     <TextBox Text="{Binding AdrianCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold action" Width="120" />
+                    <TextBlock Text="Long Press" Width="120" />
                     <ComboBox Width="85" SelectedValue="{Binding AdrianHoldMethod}" SelectedValuePath="Tag">
                       <ComboBoxItem Content="SIP" Tag="SIP" />
                       <ComboBoxItem Content="Zoom" Tag="Zoom" />
                       <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
                     </ComboBox>
-                    <TextBox Text="{Binding AdrianZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Hold Zoom link" />
+                    <TextBox Text="{Binding AdrianZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Long Press Zoom link" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold SIP target" Width="120" />
+                    <TextBlock Text="Long Press SIP" Width="120" />
                     <TextBox Text="{Binding AdrianHoldSipTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Blank reuses the short-press SIP target" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <TextBlock Text="LiveKit identity" Width="120" />
-                    <TextBox MaxLength="128" Text="{Binding AdrianLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both short press and hold" />
+                    <TextBox MaxLength="128" Text="{Binding AdrianLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both Short Press and Long Press" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <Button Content="Choose photo..." Command="{Binding BrowseAdrianPhotoCommand}" />
                     <TextBox Text="{Binding AdrianPhotoPath}" IsReadOnly="True" Margin="4" />
                   </DockPanel>
                   <DockPanel Margin="4">
+                    <TextBlock Text="Person" Width="120" />
                     <TextBox Text="{Binding YvonneDisplayName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                  </DockPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Short Press" Width="120" />
                     <ComboBox Width="90" SelectedValue="{Binding YvonneCallMethod}" SelectedValuePath="Tag">
                       <ComboBoxItem Content="None" Tag="None" />
                       <ComboBoxItem Content="Zoom" Tag="Zoom" />
@@ -238,21 +255,21 @@
                     <TextBox Text="{Binding YvonneCallTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Target for the selected short-press method" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold action" Width="120" />
+                    <TextBlock Text="Long Press" Width="120" />
                     <ComboBox Width="85" SelectedValue="{Binding YvonneHoldMethod}" SelectedValuePath="Tag">
                       <ComboBoxItem Content="SIP" Tag="SIP" />
                       <ComboBoxItem Content="Zoom" Tag="Zoom" />
                       <ComboBoxItem Content="LiveKit" Tag="WebRTC" />
                     </ComboBox>
-                    <TextBox Text="{Binding YvonneZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Hold Zoom link" />
+                    <TextBox Text="{Binding YvonneZoomTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Long Press Zoom link" />
                   </DockPanel>
                   <DockPanel Margin="4">
-                    <TextBlock Text="Hold SIP target" Width="120" />
+                    <TextBlock Text="Long Press SIP" Width="120" />
                     <TextBox Text="{Binding YvonneHoldSipTarget, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Blank reuses the short-press SIP target" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <TextBlock Text="LiveKit identity" Width="120" />
-                    <TextBox MaxLength="128" Text="{Binding YvonneLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both short press and hold" />
+                    <TextBox MaxLength="128" Text="{Binding YvonneLiveKitIdentity, UpdateSourceTrigger=PropertyChanged}" Margin="4" ToolTip="Exact identity on this person's room token, used for both Short Press and Long Press" />
                   </DockPanel>
                   <DockPanel Margin="4">
                     <Button Content="Choose photo..." Command="{Binding BrowseYvonnePhotoCommand}" />
@@ -356,11 +373,7 @@
                   <TextBlock Text="Instruction" Width="95" />
                   <TextBox Text="{Binding BlackoutWakePrompt, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" />
                 </DockPanel>
-                <DockPanel Margin="4">
-                  <TextBlock Text="Long press" Width="95" />
-                  <Slider Minimum="500" Maximum="10000" Width="190" TickFrequency="250" IsSnapToTickEnabled="True" Value="{Binding LongPressMilliseconds}" />
-                  <TextBlock Text="{Binding LongPressMilliseconds, StringFormat={}{0:0} ms}" Margin="8,0" />
-                </DockPanel>
+                <TextBlock Text="Set Long Press Time for all buttons on the Console tab." Foreground="#52606D" TextWrapping="Wrap" Margin="4" />
                 <TextBlock Text="A keyboard key, mouse button or console button wakes the screen. Mouse movement alone does not." Foreground="#52606D" TextWrapping="Wrap" />
               </StackPanel>
             </GroupBox>
