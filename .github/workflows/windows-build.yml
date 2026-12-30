@@ -34,6 +34,7 @@ jobs:
         run: |
           dotnet build DementiaComputerButtons.sln --configuration Release --no-restore
           dotnet test DementiaComputerButtons.sln --configuration Release --no-build
+          node --test src/DementiaComputerButtons/WebRtc/call.test.cjs
 
       - name: Build self-contained application and MSI
         shell: pwsh
