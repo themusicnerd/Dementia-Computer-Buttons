@@ -1,0 +1,52 @@
+<Window x:Class="DementiaComputerButtons.FloatingCallPanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Family Calling" SizeToContent="WidthAndHeight"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" WindowStartupLocation="Manual"
+        Icon="Assets/DementiaComputerButtons.ico">
+  <Window.ContextMenu>
+    <ContextMenu><MenuItem Header="Close Panel" Click="ClosePanel_Click"/></ContextMenu>
+  </Window.ContextMenu>
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Margin" Value="3"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="42"/>
+      <Setter Property="MinWidth" Value="82"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="#176399"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="ContextMenuService.ShowOnDisabled" Value="True"/>
+    </Style>
+  </Window.Resources>
+  <Border CornerRadius="8" Background="#F7F9FC" BorderBrush="#AAB6C4" BorderThickness="1" Padding="4"
+          MouseLeftButtonDown="DragPanel_Down" ToolTip="Drag a gap to move. Right-click for Close Panel.">
+    <StackPanel Orientation="Horizontal">
+      <ItemsControl x:Name="Contacts">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Button Tag="{Binding Request}" Click="ContactCall_Click" IsEnabled="{Binding Available}"
+                    ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True" Background="{Binding Colour}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="FamilyButton" Click="Family_Click" Background="#277442" ToolTip="Join the family video call">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="20" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock Text="Family" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+      <Button x:Name="AnswerButton" Content="Answer Call" Click="Answer_Click" Visibility="Collapsed" Background="#277442"/>
+      <Button x:Name="EndButton" Content="Leave Call" Click="End_Click" Visibility="Collapsed" Background="#BD2929"/>
+    </StackPanel>
+  </Border>
+</Window>

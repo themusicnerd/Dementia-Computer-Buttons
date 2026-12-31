@@ -126,12 +126,21 @@ public partial class App : WpfApplication
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         ConfigureTray(window);
         window.Show();
+        _host.Services.GetRequiredService<FloatingCallPanelWindow>().ApplyConfiguration();
     }
 
     private void ConfigureTray(Window window)
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open Dementia Computer Buttons", null, (_, _) => RestoreFromTray());
+        var callingPanelItem = menu.Items.Add("Show Calling Panel", null, (_, _) => Dispatcher.Invoke(() =>
+            _host?.Services.GetRequiredService<FloatingCallPanelWindow>().TogglePanel()));
+        menu.Opening += (_, _) => Dispatcher.Invoke(() =>
+        {
+            var panel = _host?.Services.GetRequiredService<FloatingCallPanelWindow>();
+            callingPanelItem.Text = panel?.IsVisible == true ? "Hide Calling Panel" : "Show Calling Panel";
+            callingPanelItem.Enabled = panel is not null && (panel.IsVisible || panel.CanShowPanel);
+        });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit Dementia Computer Buttons", null, (_, _) =>
         {
@@ -237,6 +246,7 @@ public partial class App : WpfApplication
         services.AddSingleton<MainWindow>();
         services.AddSingleton<VolumeOverlayWindow>();
         services.AddSingleton<CallStatusWindow>();
+        services.AddSingleton<FloatingCallPanelWindow>();
         services.AddSingleton<BlackoutWindow>();
         services.AddSingleton<IOnScreenDisplayService>(provider => provider.GetRequiredService<VolumeOverlayWindow>());
     }

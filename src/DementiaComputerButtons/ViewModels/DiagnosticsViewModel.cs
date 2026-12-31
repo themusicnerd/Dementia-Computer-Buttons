@@ -54,6 +54,11 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     private readonly IResidentCalendarService _calendar;
     private readonly ITouchPanelWebService _webPanel;
     private readonly WebRtcRoomService _webRtc;
+    private readonly FloatingCallPanelWindow _floatingCallPanel;
+    private bool _floatingCallPanelEnabled;
+    private bool _floatingPhoneCalls = true;
+    private bool _floatingVideoCalls = true;
+    private string _floatingVideoMethod = "WebRTC";
     private TaskCompletionSource<string>? _buttonWaiter;
     private string? _expectedButton;
     private SensorSnapshot? _sensors;
@@ -167,7 +172,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         DisplayScheduleService displaySchedule,
         PanelLightingService panelLighting,
         IUserPromptService prompts, ILoggingService logging, IUsageReportService usageReports,
-        IResidentCalendarService calendar, ITouchPanelWebService webPanel, WebRtcRoomService webRtc)
+        IResidentCalendarService calendar, ITouchPanelWebService webPanel, WebRtcRoomService webRtc,
+        FloatingCallPanelWindow floatingCallPanel)
     {
         _arduino = arduino;
         _volume = volume;
@@ -190,6 +196,9 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         _calendar = calendar;
         _webPanel = webPanel;
         _webRtc = webRtc;
+        _floatingCallPanel = floatingCallPanel;
+        ShowFloatingCallPanelCommand = new RelayCommand(_ => _floatingCallPanel.ShowPanel());
+        LoadFloatingCallSettings();
         RefreshCallCamerasCommand = new AsyncRelayCommand(() => _webRtc.RefreshCamerasAsync());
         _webRtc.CamerasChanged += (_, cameras) => OnUi(() =>
         {
@@ -465,6 +474,20 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
     public double Rgb2Blue { get; set; }
     public double PanelBrightness { get => _panelBrightness; set => Set(ref _panelBrightness, value); }
     public double LongPressMilliseconds { get => _longPressMilliseconds; set => Set(ref _longPressMilliseconds, value); }
+    public bool FloatingCallPanelEnabled { get => _floatingCallPanelEnabled; set => Set(ref _floatingCallPanelEnabled, value); }
+    public bool FloatingPhoneCalls { get => _floatingPhoneCalls; set => Set(ref _floatingPhoneCalls, value); }
+    public bool FloatingVideoCalls { get => _floatingVideoCalls; set => Set(ref _floatingVideoCalls, value); }
+    public string FloatingVideoMethod { get => _floatingVideoMethod; set => Set(ref _floatingVideoMethod, value); }
+    public ICommand ShowFloatingCallPanelCommand { get; }
+
+    private void LoadFloatingCallSettings()
+    {
+        var settings = _configuration.Current.FloatingCallPanel;
+        FloatingCallPanelEnabled = settings.Enabled;
+        FloatingPhoneCalls = settings.ShowPhoneCalls;
+        FloatingVideoCalls = settings.ShowVideoCalls;
+        FloatingVideoMethod = settings.VideoMethod;
+    }
     public bool WallpaperEnabled { get => _wallpaperEnabled; set => Set(ref _wallpaperEnabled, value); }
     public string WallpaperSourceType { get => _wallpaperSourceType; set => Set(ref _wallpaperSourceType, value); }
     public string WallpaperSourceFolder { get => _wallpaperSourceFolder; set => Set(ref _wallpaperSourceFolder, value); }
@@ -849,7 +872,12 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
             _configuration.Current.ApplianceMode.ProtectSession = ProtectSession;
             _configuration.Current.Controller.LongPressMilliseconds = (int)Math.Clamp(Math.Round(LongPressMilliseconds), 500, 10000);
             SaveAudioDeviceSelection();
+            _configuration.Current.FloatingCallPanel.Enabled = FloatingCallPanelEnabled;
+            _configuration.Current.FloatingCallPanel.ShowPhoneCalls = FloatingPhoneCalls;
+            _configuration.Current.FloatingCallPanel.ShowVideoCalls = FloatingVideoCalls;
+            _configuration.Current.FloatingCallPanel.VideoMethod = FloatingVideoMethod;
             await _configuration.SaveAsync();
+            _floatingCallPanel.ApplyConfiguration();
             var systemWarnings = ApplyOptionalSystemSettings();
             _displaySchedule.Evaluate();
             _wallpaper.ApplyConfiguration();
@@ -923,6 +951,8 @@ public sealed class DiagnosticsViewModel : INotifyPropertyChanged
         {
             await _configuration.ImportAsync(dialog.FileName);
             LoadEditorFromConfiguration();
+            LoadFloatingCallSettings();
+            _floatingCallPanel.ApplyConfiguration();
             var systemWarnings = ApplyOptionalSystemSettings();
             _displaySchedule.Evaluate();
             _wallpaper.ApplyConfiguration();

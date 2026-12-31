@@ -106,6 +106,32 @@ npm ci --ignore-scripts
 Pop-Location
 ```
 
+## Floating calling panel
+
+On the Console tab, enable **Floating calling panel**, choose **Phone Calls**,
+**Video Calls**, or both, and select LiveKit or Zoom for video. Click **Save
+settings**. The strip stays available when the console is minimized to the tray
+and starts automatically with the app when enabled. New installations leave it
+disabled until selected.
+
+Buttons show each person's configured name with a phone or video-camera icon.
+Phone calls use that person's short-press SIP target, or the separate Long Press
+SIP target when their short-press method is something else. Video calls use their
+LiveKit identity or Zoom link from Media & Calls. Missing details disable the
+corresponding button; its tooltip explains what to configure. LiveKit also offers
+a **Family** video button. Quiet hours still apply.
+
+The strip has no heading, close button or ready message. Right-click anywhere
+on it and choose **Close Panel** to hide it without quitting the app or ending a
+call. The notification-area icon's right-click menu has **Show Calling Panel**
+or **Hide Calling Panel** beside the app's Exit option. Reopen it with that menu
+or **Show Calling Panel** in the console.
+Drag the background or a gap between buttons to reposition it. Save settings in
+the console to remember the position. Settings export/import includes these
+choices. The strip hides during blackout and connected full-screen LiveKit calls,
+and returns afterward unless you dismissed it. Answer/decline and leave buttons
+appear when relevant. Call failures use the existing on-screen display.
+
 ## Zoom outgoing calls
 
 Each person has separate Short Press and Long Press call methods. Select SIP,

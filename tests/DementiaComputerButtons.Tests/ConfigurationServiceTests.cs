@@ -5,6 +5,51 @@ namespace DementiaComputerButtons.Tests;
 public sealed class ConfigurationServiceTests
 {
     [Fact]
+    public async Task FloatingPanelSettingsSurviveExportAndImport()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcb-floating-{Guid.NewGuid():N}.json");
+        var exported = path + ".export.json";
+        try
+        {
+            var service = new ConfigurationService(path, new TestLog());
+            Assert.False(service.Current.FloatingCallPanel.Enabled);
+            service.Current.FloatingCallPanel = new()
+            {
+                Enabled = true, ShowPhoneCalls = false, ShowVideoCalls = true,
+                VideoMethod = "Zoom", Left = -100, Top = 60
+            };
+            await service.ExportAsync(exported);
+            var imported = new ConfigurationService(path, new TestLog());
+            await imported.ImportAsync(exported);
+            Assert.True(imported.Current.FloatingCallPanel.Enabled);
+            Assert.False(imported.Current.FloatingCallPanel.ShowPhoneCalls);
+            Assert.True(imported.Current.FloatingCallPanel.ShowVideoCalls);
+            Assert.Equal("Zoom", imported.Current.FloatingCallPanel.VideoMethod);
+            Assert.Equal(-100, imported.Current.FloatingCallPanel.Left);
+            Assert.Equal(60, imported.Current.FloatingCallPanel.Top);
+        }
+        finally { File.Delete(path); File.Delete(exported); }
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"floatingCallPanel\":null}")]
+    [InlineData("{\"floatingCallPanel\":{\"videoMethod\":\"invalid\"}}")]
+    public async Task MissingOrInvalidFloatingPanelSettingsUseSafeDefaults(string json)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcb-floating-{Guid.NewGuid():N}.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, json);
+            var service = new ConfigurationService(path, new TestLog());
+            await service.LoadAsync();
+            Assert.False(service.Current.FloatingCallPanel.Enabled);
+            Assert.Equal("WebRTC", service.Current.FloatingCallPanel.VideoMethod);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task LoadsAndValidatesConfiguration()
     {
         var path = Path.Combine(Path.GetTempPath(), $"dcb-{Guid.NewGuid():N}.json");

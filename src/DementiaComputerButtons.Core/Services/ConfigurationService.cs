@@ -105,6 +105,11 @@ public sealed class ConfigurationService(string path, ILoggingService logging) :
         configuration.LongPressButtonMappings.TryAdd("PANEL_4", "CALL_YVONNE_ZOOM");
         configuration.Content ??= new ContentConfiguration();
         configuration.Calls ??= new CallsConfiguration();
+        configuration.FloatingCallPanel ??= new FloatingCallPanelConfiguration();
+        if (configuration.FloatingCallPanel.VideoMethod is not ("WebRTC" or "Zoom"))
+            configuration.FloatingCallPanel.VideoMethod = "WebRTC";
+        if (configuration.FloatingCallPanel.Left is { } left && !double.IsFinite(left)) configuration.FloatingCallPanel.Left = null;
+        if (configuration.FloatingCallPanel.Top is { } top && !double.IsFinite(top)) configuration.FloatingCallPanel.Top = null;
         configuration.Calls.QuietHours ??= new CallQuietHoursConfiguration();
         configuration.Calls.Adrian ??= new ContactCallConfiguration { DisplayName = "Contact 1" };
         configuration.Calls.Yvonne ??= new ContactCallConfiguration { DisplayName = "Contact 2" };

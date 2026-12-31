@@ -118,6 +118,24 @@
               </StackPanel>
             </GroupBox>
             <StackPanel Grid.Column="1">
+              <GroupBox Header="Floating calling panel">
+                <StackPanel>
+                  <CheckBox Content="Enable borderless floating calling panel" IsChecked="{Binding FloatingCallPanelEnabled}" Margin="4"/>
+                  <WrapPanel>
+                    <CheckBox Content="Phone Calls (SIP)" IsChecked="{Binding FloatingPhoneCalls}" Margin="4"/>
+                    <CheckBox Content="Video Calls" IsChecked="{Binding FloatingVideoCalls}" Margin="4"/>
+                  </WrapPanel>
+                  <DockPanel Margin="4">
+                    <TextBlock Text="Video service" Width="110"/>
+                    <ComboBox Width="160" SelectedValue="{Binding FloatingVideoMethod}" SelectedValuePath="Tag">
+                      <ComboBoxItem Content="LiveKit" Tag="WebRTC"/>
+                      <ComboBoxItem Content="Zoom" Tag="Zoom"/>
+                    </ComboBox>
+                  </DockPanel>
+                  <TextBlock Text="Save settings to apply. Uses the people and call details in Media &amp; Calls. Drag a gap to move the strip; Save settings remembers its position. Right-click the strip for Close Panel. The tray menu has Show/Hide Calling Panel." TextWrapping="Wrap" Foreground="#52606D" Margin="4"/>
+                  <Button Content="Show Calling Panel" Command="{Binding ShowFloatingCallPanelCommand}" HorizontalAlignment="Left"/>
+                </StackPanel>
+              </GroupBox>
               <GroupBox Header="Windows system volume">
                 <StackPanel>
                   <TextBlock Text="{Binding VolumePercent, StringFormat={}{0:0}%}" FontSize="36" HorizontalAlignment="Center" />

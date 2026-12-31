@@ -1,5 +1,12 @@
 # Dementia Computer Buttons
 
+An optional compact floating calling strip is available under **Console >
+Floating calling panel**. Enable phone calls, video calls, or both, then save.
+Each button shows the configured person's name with a phone or camera icon.
+Right-click the strip and choose Close Panel to hide it. The tray menu has
+Show/Hide Calling Panel; it can also be reopened from the console.
+See [the setup guide](docs/setup-guide.md#floating-calling-panel).
+
 The Console tab's clickable preview supports **Short Press** and **Long Press**.
 Set **Long Press Time** beside the preview for all buttons (500 to 10000 ms),
 then **Save settings** to apply it to the physical controller and touchscreen.
@@ -220,7 +227,7 @@ Create the self-contained application and Windows Installer package:
 ```powershell
 .\tools\Publish-DadConsole.ps1
 .\tools\Build-Msi.ps1
-msiexec.exe /i .\dist\DementiaComputerButtons-0.1.29-x64.msi
+msiexec.exe /i .\dist\DementiaComputerButtons-0.1.30-x64.msi
 ```
 
 The MSI is self-contained and creates an all-users Start Menu shortcut. The

@@ -26,6 +26,7 @@ public sealed class AppConfiguration
     };
     public ContentConfiguration Content { get; set; } = new();
     public CallsConfiguration Calls { get; set; } = new();
+    public FloatingCallPanelConfiguration FloatingCallPanel { get; set; } = new();
     public AudioRoutingConfiguration AudioRouting { get; set; } = new();
     public LightingConfiguration Lighting { get; set; } = new();
     public DisplayScheduleConfiguration DisplaySchedule { get; set; } = new();
@@ -37,6 +38,16 @@ public sealed class AppConfiguration
     public UpdateConfiguration Updates { get; set; } = new();
     public ResidentPlatformConfiguration ResidentPlatform { get; set; } = new();
     public Dictionary<string, string> IrCommands { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class FloatingCallPanelConfiguration
+{
+    public bool Enabled { get; set; }
+    public bool ShowPhoneCalls { get; set; } = true;
+    public bool ShowVideoCalls { get; set; } = true;
+    public string VideoMethod { get; set; } = "WebRTC";
+    public double? Left { get; set; }
+    public double? Top { get; set; }
 }
 
 public sealed class CalendarConfiguration
